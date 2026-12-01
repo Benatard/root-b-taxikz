@@ -1,0 +1,195 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply font-sans antialiased transition-colors duration-300;
+    margin: 0;
+    background-color: #f6f7fb;
+    color: #121723;
+  }
+
+  .dark body {
+    background-color: #121723;
+    color: #ffffff;
+  }
+
+  ::selection {
+    background-color: rgba(74, 108, 247, 0.2);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
+  .dark * {
+    scrollbar-color: #334155 transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 999px;
+  }
+
+  .dark *::-webkit-scrollbar-thumb {
+    background-color: #334155;
+  }
+
+  input[type='date']::-webkit-calendar-picker-indicator,
+  input[type='time']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.6;
+  }
+
+  .dark input[type='date']::-webkit-calendar-picker-indicator,
+  .dark input[type='time']::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
+}
+
+@layer components {
+  .page-container {
+    @apply mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-8;
+  }
+
+  .btn-primary-root {
+    @apply inline-flex items-center justify-center gap-2.5 bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-btn transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-card-hover disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-black-root {
+    @apply inline-flex items-center justify-center gap-2.5 bg-black px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#232B3B] disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-outline-root {
+    @apply inline-flex items-center justify-center gap-2.5 border border-primary px-5 py-2.5 text-sm font-semibold text-primary transition-colors duration-300 hover:bg-primary hover:text-white disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-ghost-root {
+    @apply inline-flex items-center justify-center gap-2.5 border border-stroke bg-white px-5 py-2.5 text-sm font-semibold text-dark transition-all duration-300 hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-50 dark:border-[#2C303B] dark:bg-[#242A36] dark:text-white;
+  }
+
+  .btn-danger-root {
+    @apply inline-flex items-center justify-center gap-2.5 bg-danger px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-red-600 disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-icon {
+    @apply inline-flex h-9 w-9 items-center justify-center border border-stroke bg-white text-body transition-all duration-300 hover:border-primary hover:text-primary dark:border-[#2C303B] dark:bg-[#242A36] dark:text-body-dark;
+  }
+
+  .label-root {
+    @apply mb-1.5 block text-sm font-medium text-dark dark:text-body-dark;
+  }
+
+  .card-root {
+    @apply border border-stroke/80 bg-white shadow-card transition-shadow duration-300 dark:border-[#2C303B] dark:bg-gray-dark;
+  }
+
+  .input-root {
+    @apply w-full border border-stroke bg-gray2 px-4 py-2.5 text-sm text-dark outline-none transition-all duration-300 placeholder:text-body/70 focus:border-primary focus:ring-4 focus:ring-primary/15 dark:border-[#2C303B] dark:bg-[#242A36] dark:text-white dark:placeholder:text-body-dark/60;
+  }
+
+  select.input-root {
+    @apply cursor-pointer appearance-none bg-[length:16px] bg-[right_0.9rem_center] bg-no-repeat pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23788293' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19 9-7 7-7-7'/%3E%3C/svg%3E");
+  }
+
+  .badge-root {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide;
+  }
+
+  .eyebrow-root {
+    @apply inline-flex items-center gap-2 bg-primary/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-primary;
+  }
+
+  .table-root {
+    @apply w-full text-left text-sm;
+  }
+
+  .table-root thead th {
+    @apply border-b border-stroke bg-gray2/80 px-4 py-3 text-[11px] font-bold uppercase tracking-widest text-body dark:border-[#2C303B] dark:bg-[#242A36] dark:text-body-dark;
+  }
+
+  .table-root tbody td {
+    @apply border-b border-stroke/70 px-4 py-3 align-middle text-dark dark:border-[#2C303B]/70 dark:text-white;
+  }
+
+  .table-root tbody tr {
+    @apply transition-colors hover:bg-primary/[0.03] dark:hover:bg-white/[0.03];
+  }
+
+  .nav-link {
+    @apply flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-body-dark transition-all duration-300;
+  }
+
+  .nav-link:hover {
+    @apply bg-white/5 text-white;
+  }
+
+  .nav-link.active {
+    @apply bg-primary text-white shadow-btn;
+  }
+
+  .stat-value {
+    @apply text-2xl font-extrabold tracking-tight text-black dark:text-white;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.reveal {
+  animation: reveal-up 0.45s ease both;
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation: none;
+  }
+}
+
+@media print {
+  body {
+    background: #fff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-area {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #fff;
+    color: #000;
+    padding: 24px;
+    overflow: auto;
+  }
+}
