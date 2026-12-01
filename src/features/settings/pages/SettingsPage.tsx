@@ -78,9 +78,9 @@ export default function SettingsPage() {
       db.company.name,
       db.company.currency,
       form.currency,
-      'Mise à jour de la configuration générale',
+      "Mise à jour de la configuration générale",
     )
-    notify('Les paramètres de l’agence ont été enregistrés.')
+    notify("Les paramètres de l'agence ont été enregistrés.")
   }
 
   const exportBackup = () => {
@@ -102,7 +102,7 @@ export default function SettingsPage() {
       const text = await file.text()
       const data = JSON.parse(text) as Database
       importDb(data)
-      notify('La sauvegarde a été restaurée.')
+      notify('La sauvegarde a été restaurée dans Forge.')
     } catch {
       notify('Fichier de sauvegarde invalide.', 'error')
     }
@@ -110,14 +110,14 @@ export default function SettingsPage() {
 
   const onReset = () => {
     const confirmation = window.prompt(
-      'Cette action restaure les données de démonstration et supprime toutes les modifications. Tapez RESTAURER pour confirmer.',
+      "Cette action efface toutes les données métier. Les comptes utilisateurs et les paramètres de l'agence sont conservés. Tapez RESTAURER pour confirmer.",
     )
     if (confirmation !== 'RESTAURER') return
     try {
       resetDb()
-      notify('La base de démonstration a été restaurée.')
+      notify('La base métier a été vidée.')
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Restauration impossible.', 'error')
+      notify(error instanceof Error ? error.message : 'Réinitialisation impossible.', 'error')
     }
   }
 
@@ -126,7 +126,7 @@ export default function SettingsPage() {
       <PageHeader
         eyebrow="Administration"
         title="Paramètres"
-        subtitle="Configuration de l’agence, sauvegardes et journal d’audit."
+        subtitle="Configuration de l'agence, sauvegardes et journal d'audit."
       />
 
       <div className="card-root">
@@ -147,46 +147,90 @@ export default function SettingsPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="label-root">Nom commercial *</label>
-                <input className="input-root" value={form.name} onChange={(event) => set('name', event.target.value)} />
+                <input
+                  className="input-root"
+                  value={form.name}
+                  onChange={(event) => set('name', event.target.value)}
+                />
               </div>
               <div>
                 <label className="label-root">Raison sociale</label>
-                <input className="input-root" value={form.legalName} onChange={(event) => set('legalName', event.target.value)} />
+                <input
+                  className="input-root"
+                  value={form.legalName}
+                  onChange={(event) => set('legalName', event.target.value)}
+                />
               </div>
               <div className="sm:col-span-2">
                 <label className="label-root">Adresse</label>
-                <input className="input-root" value={form.address} onChange={(event) => set('address', event.target.value)} />
+                <input
+                  className="input-root"
+                  value={form.address}
+                  onChange={(event) => set('address', event.target.value)}
+                />
               </div>
               <div>
                 <label className="label-root">Téléphone</label>
-                <input className="input-root" value={form.phone} onChange={(event) => set('phone', event.target.value)} />
+                <input
+                  className="input-root"
+                  value={form.phone}
+                  onChange={(event) => set('phone', event.target.value)}
+                />
               </div>
               <div>
                 <label className="label-root">Email</label>
-                <input type="email" className="input-root" value={form.email} onChange={(event) => set('email', event.target.value)} />
+                <input
+                  type="email"
+                  className="input-root"
+                  value={form.email}
+                  onChange={(event) => set('email', event.target.value)}
+                />
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div>
                 <label className="label-root">Devise</label>
-                <input className="input-root" value={form.currency} onChange={(event) => set('currency', event.target.value)} />
+                <input
+                  className="input-root"
+                  value={form.currency}
+                  onChange={(event) => set('currency', event.target.value)}
+                />
               </div>
               <div>
                 <label className="label-root">Fuseau horaire</label>
-                <input className="input-root" value={form.timezone} onChange={(event) => set('timezone', event.target.value)} />
+                <input
+                  className="input-root"
+                  value={form.timezone}
+                  onChange={(event) => set('timezone', event.target.value)}
+                />
               </div>
               <div>
                 <label className="label-root">Préfixe des reçus</label>
-                <input className="input-root" value={form.receiptPrefix} onChange={(event) => set('receiptPrefix', event.target.value)} />
+                <input
+                  className="input-root"
+                  value={form.receiptPrefix}
+                  onChange={(event) => set('receiptPrefix', event.target.value)}
+                />
               </div>
               <div>
                 <label className="label-root">Montant journalier par défaut</label>
-                <input type="number" className="input-root" value={form.defaultAmount} onChange={(event) => set('defaultAmount', event.target.value)} />
+                <input
+                  type="number"
+                  className="input-root"
+                  value={form.defaultAmount}
+                  onChange={(event) => set('defaultAmount', event.target.value)}
+                />
               </div>
               <div>
                 <label className="label-root">Fréquence par défaut</label>
-                <select className="input-root" value={form.defaultFrequency} onChange={(event) => set('defaultFrequency', event.target.value as PaymentFrequency)}>
+                <select
+                  className="input-root"
+                  value={form.defaultFrequency}
+                  onChange={(event) =>
+                    set('defaultFrequency', event.target.value as PaymentFrequency)
+                  }
+                >
                   {(Object.keys(frequencyLabels) as PaymentFrequency[]).map((frequency) => (
                     <option key={frequency} value={frequency}>
                       {frequencyLabels[frequency]}
@@ -210,10 +254,12 @@ export default function SettingsPage() {
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div className="border border-stroke/70 p-5 dark:border-[#2C303B]">
                 <FiDownload className="h-6 w-6 text-primary" />
-                <h3 className="mt-3 text-sm font-bold text-dark dark:text-white">Exporter la base</h3>
+                <h3 className="mt-3 text-sm font-bold text-dark dark:text-white">
+                  Exporter la base
+                </h3>
                 <p className="mt-1 text-xs leading-relaxed text-body dark:text-body-dark">
                   Téléchargez une sauvegarde JSON complète : chauffeurs, véhicules, versements,
-                  dépenses, documents et journal d’audit.
+                  dépenses, documents et journal d'audit.
                 </p>
                 <button type="button" onClick={exportBackup} className="btn-primary-root mt-4">
                   <FiDatabase className="h-4 w-4" />
@@ -223,15 +269,22 @@ export default function SettingsPage() {
 
               <div className="border border-stroke/70 p-5 dark:border-[#2C303B]">
                 <FiUpload className="h-6 w-6 text-success" />
-                <h3 className="mt-3 text-sm font-bold text-dark dark:text-white">Restaurer une sauvegarde</h3>
+                <h3 className="mt-3 text-sm font-bold text-dark dark:text-white">
+                  Restaurer une sauvegarde
+                </h3>
                 <p className="mt-1 text-xs leading-relaxed text-body dark:text-body-dark">
-                  Le fichier doit être une sauvegarde Root-Taxikz valide. Les données actuelles seront
-                  remplacées.
+                  Le fichier doit être une sauvegarde Root-Taxikz valide. Les données actuelles
+                  seront remplacées dans Forge.
                 </p>
                 <label className="btn-ghost-root mt-4 cursor-pointer">
                   <FiUpload className="h-4 w-4" />
                   Choisir un fichier JSON
-                  <input type="file" accept="application/json,.json" className="hidden" onChange={onImport} />
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    className="hidden"
+                    onChange={onImport}
+                  />
                 </label>
               </div>
             </div>
@@ -240,10 +293,13 @@ export default function SettingsPage() {
               <div className="flex items-start gap-3">
                 <FiAlertTriangle className="mt-0.5 h-5 w-5 flex-shrink-0 text-danger" />
                 <div>
-                  <h3 className="text-sm font-bold text-dark dark:text-white">Réinitialiser la base</h3>
+                  <h3 className="text-sm font-bold text-dark dark:text-white">
+                    Réinitialiser la base
+                  </h3>
                   <p className="mt-1 text-xs leading-relaxed text-body dark:text-body-dark">
-                    Cette action efface toutes les données locales et recharge la démonstration. Elle est
-                    irréversible : exportez d’abord une sauvegarde.
+                    Cette action efface toutes les données métier. Les comptes utilisateurs et les
+                    paramètres de l'agence sont conservés. Elle est irréversible : exportez d'abord
+                    une sauvegarde.
                   </p>
                   <button type="button" onClick={onReset} className="btn-danger-root mt-4">
                     <FiRefreshCw className="h-4 w-4" />
@@ -264,9 +320,16 @@ export default function SettingsPage() {
                 ['Écritures audit', db.audit.length],
                 ['Version', db.version],
               ].map(([label, value]) => (
-                <div key={String(label)} className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">{label}</p>
-                  <p className="mt-1 text-sm font-bold text-dark dark:text-white">{formatNumber(Number(value))}</p>
+                <div
+                  key={String(label)}
+                  className="border border-stroke/70 p-3 dark:border-[#2C303B]"
+                >
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+                    {label}
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-dark dark:text-white">
+                    {formatNumber(Number(value))}
+                  </p>
                 </div>
               ))}
             </div>
@@ -291,7 +354,7 @@ export default function SettingsPage() {
                 {recentAudit.length === 0 && (
                   <tr>
                     <td colSpan={7} className="text-center text-sm text-body dark:text-body-dark">
-                      Aucune entrée d’audit.
+                      Aucune entrée d'audit.
                     </td>
                   </tr>
                 )}
@@ -300,16 +363,29 @@ export default function SettingsPage() {
                   return (
                     <tr key={entry.id}>
                       <td className="whitespace-nowrap text-xs">{formatDateTime(entry.date)}</td>
-                      <td className="text-xs text-body dark:text-body-dark">{actor?.name ?? 'Système'}</td>
-                      <td className="text-xs font-semibold text-dark dark:text-white">{entry.action}</td>
+                      <td className="text-xs text-body dark:text-body-dark">
+                        {actor?.name ?? 'Système'}
+                      </td>
+                      <td className="text-xs font-semibold text-dark dark:text-white">
+                        {entry.action}
+                      </td>
                       <td className="text-xs">{entry.entity}</td>
-                      <td className="max-w-[160px] truncate text-xs text-body dark:text-body-dark" title={entry.oldValue}>
+                      <td
+                        className="max-w-[160px] truncate text-xs text-body dark:text-body-dark"
+                        title={entry.oldValue}
+                      >
                         {entry.oldValue || '—'}
                       </td>
-                      <td className="max-w-[160px] truncate text-xs text-body dark:text-body-dark" title={entry.newValue}>
+                      <td
+                        className="max-w-[160px] truncate text-xs text-body dark:text-body-dark"
+                        title={entry.newValue}
+                      >
                         {entry.newValue || '—'}
                       </td>
-                      <td className="max-w-[220px] truncate text-xs text-body dark:text-body-dark" title={entry.reason}>
+                      <td
+                        className="max-w-[220px] truncate text-xs text-body dark:text-body-dark"
+                        title={entry.reason}
+                      >
                         {entry.reason || '—'}
                       </td>
                     </tr>
@@ -323,7 +399,7 @@ export default function SettingsPage() {
 
       <div className="mt-4 flex items-center gap-2 text-xs text-body dark:text-body-dark">
         <FiSettings className="h-4 w-4" />
-        Base locale · version {db.version} · {formatNumber(db.audit.length)} entrée(s) d’audit
+        Forge Console — version {db.version} — {formatNumber(db.audit.length)} entrée(s) d'audit
       </div>
     </div>
   )

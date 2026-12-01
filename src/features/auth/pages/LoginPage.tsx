@@ -17,8 +17,6 @@ import { useToast } from '../../../app/ToastProvider'
 
 const demoAccounts = [
   { label: 'Propriétaire', email: 'admin@roottaxi.cd', password: 'admin' },
-  { label: 'Gestionnaire', email: 'gestion@roottaxi.cd', password: 'gestion' },
-  { label: 'Chauffeur', email: 'chauffeur@roottaxi.cd', password: 'chauffeur' },
 ]
 
 export default function LoginPage() {
@@ -43,7 +41,7 @@ export default function LoginPage() {
     )
   }
 
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
     setError('')
 
@@ -54,7 +52,7 @@ export default function LoginPage() {
 
     setSubmitting(true)
     try {
-      const user = login(email, password, remember)
+      const user = await login(email, password, remember)
       notify(`Bienvenue ${user.name}.`)
       navigate(user.role === 'Chauffeur' ? '/app/mon-espace' : redirectTo, { replace: true })
     } catch (loginError) {
@@ -216,7 +214,7 @@ export default function LoginPage() {
               <div className="flex items-center gap-2 border-b border-stroke/70 px-4 py-3 dark:border-[#2C303B]">
                 <FiUser className="h-4 w-4 text-primary" />
                 <p className="text-xs font-bold uppercase tracking-widest text-body dark:text-body-dark">
-                  Comptes de démonstration
+                  Compte initial
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-1 p-2 sm:grid-cols-3">
@@ -239,8 +237,8 @@ export default function LoginPage() {
             </div>
 
             <p className="mt-4 text-center text-[11px] leading-relaxed text-body dark:text-body-dark">
-              Les comptes de démonstration sont stockés localement. En production, l’authentification
-              doit être assurée côté serveur.
+              Le compte initial est créé par le script SQL Forge. Changez son mot de passe après la
+              première connexion.
             </p>
           </div>
         </div>

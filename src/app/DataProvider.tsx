@@ -1,13 +1,24 @@
-﻿import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+﻿import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type { ReactNode } from 'react'
-import {
-  clearPersistedDatabase,
-  cloneSeed,
-  isDatabase,
-  loadDatabase,
-  persistDatabase,
-} from '../lib/db'
+import { isForgeConfigured } from '../config/env'
+import { createEmptyDatabase, isDatabase } from '../lib/db'
 import { nextAdvanceReference, nextReceiptNumber, uid } from '../lib/ids'
+import { forgeAuth } from '../services/forge/auth'
+import {
+  loadRemoteDatabase,
+  normalizeUserRow,
+  syncDatabase,
+  updateUserPassword,
+} from '../services/forge/database'
+import { forgeTokenStorage } from '../services/forge/token-storage'
 import { can } from '../lib/permissions'
 import type { ActionKey } from '../lib/permissions'
 import {
@@ -160,9 +171,12 @@ interface DataContextValue {
   db: Database
   currentUser: User | null
   currentUserId: ID | null
-  login: (email: string, password: string, remember?: boolean) => User
+  isSyncing: boolean
+  syncError: string | null
+  clearSyncError: () => void
+  login: (email: string, password: string, remember?: boolean) => Promise<User>
   logout: () => void
-  changePassword: (currentPassword: string, newPassword: string) => void
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>
   updateDb: (updater: (draft: Database) => void) => void
   resetDb: () => void
   importDb: (data: Database) => void
@@ -219,63 +233,175 @@ function makeAudit(
   }
 }
 
-const SESSION_KEY = 'roottaxi-session'
-
-function readStoredSession(): ID | null {
-  if (typeof window === 'undefined') return null
-  return window.sessionStorage.getItem(SESSION_KEY) || window.localStorage.getItem(SESSION_KEY)
-}
-
-function storeSession(userId: ID, remember: boolean) {
-  window.sessionStorage.removeItem(SESSION_KEY)
-  window.localStorage.removeItem(SESSION_KEY)
-  if (remember) window.localStorage.setItem(SESSION_KEY, userId)
-  else window.sessionStorage.setItem(SESSION_KEY, userId)
-}
-
-function clearSession() {
-  window.sessionStorage.removeItem(SESSION_KEY)
-  window.localStorage.removeItem(SESSION_KEY)
-}
-
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [db, setDb] = useState<Database>(() => loadDatabase())
-  const [currentUserId, setCurrentUserIdState] = useState<ID | null>(readStoredSession)
+  const [db, setDb] = useState<Database>(() => createEmptyDatabase())
+  const [currentUserId, setCurrentUserId] = useState<ID | null>(null)
+  const [sessionUser, setSessionUser] = useState<User | null>(null)
+  const [isReady, setIsReady] = useState(() => !forgeTokenStorage.get())
+  const [isSyncing, setIsSyncing] = useState(false)
+  const [syncError, setSyncError] = useState<string | null>(null)
+  const dbRef = useRef(db)
+  const lastSyncedRef = useRef<Database>(db)
+  const syncQueueRef = useRef<Promise<void>>(Promise.resolve())
+  const pendingSyncsRef = useRef(0)
+
+  const applyDb = useCallback((next: Database) => {
+    dbRef.current = next
+    setDb(next)
+  }, [])
+
+  const enqueueSync = useCallback((next: Database) => {
+    pendingSyncsRef.current += 1
+    setIsSyncing(true)
+    setSyncError(null)
+
+    syncQueueRef.current = syncQueueRef.current
+      .then(async () => {
+        const base = lastSyncedRef.current
+        await syncDatabase(base, next)
+        lastSyncedRef.current = next
+      })
+      .catch(async (error: unknown) => {
+        const message =
+          error instanceof Error ? error.message : 'Synchronisation Forge impossible.'
+        try {
+          lastSyncedRef.current = await loadRemoteDatabase()
+        } catch {
+          // Keep the previous checkpoint if Forge cannot be read right now.
+        }
+        setSyncError(message)
+      })
+      .finally(() => {
+        pendingSyncsRef.current -= 1
+        if (pendingSyncsRef.current === 0) setIsSyncing(false)
+      })
+  }, [])
 
   useEffect(() => {
-    persistDatabase(db)
-  }, [db])
+    let active = true
+
+    async function restore() {
+      if (!forgeTokenStorage.get()) {
+        setIsReady(true)
+        return
+      }
+
+      if (!isForgeConfigured) {
+        forgeAuth.logout()
+        setIsReady(true)
+        return
+      }
+
+      try {
+        const profileRow = await forgeAuth.me<Record<string, unknown>>()
+        const profile = normalizeUserRow(profileRow)
+        const remote = await loadRemoteDatabase()
+        if (!active) return
+
+        const user =
+          remote.users.find((item) => item.id === profile.id) ??
+          remote.users.find(
+            (item) => item.email.trim().toLowerCase() === profile.email.trim().toLowerCase(),
+          ) ??
+          profile
+
+        applyDb(remote)
+        lastSyncedRef.current = remote
+        setSessionUser(user)
+        setCurrentUserId(user.id)
+      } catch {
+        forgeAuth.logout()
+        if (!active) return
+        const empty = createEmptyDatabase()
+        applyDb(empty)
+        lastSyncedRef.current = empty
+        setSessionUser(null)
+        setCurrentUserId(null)
+      } finally {
+        if (active) setIsReady(true)
+      }
+    }
+
+    void restore()
+
+    return () => {
+      active = false
+    }
+  }, [applyDb])
 
   const currentUser = useMemo(
-    () => db.users.find((user) => user.id === currentUserId && user.status === 'active') ?? null,
-    [db.users, currentUserId],
+    () =>
+      db.users.find((user) => user.id === currentUserId && user.status === 'active') ??
+      (sessionUser?.id === currentUserId && sessionUser.status === 'active' ? sessionUser : null),
+    [db.users, currentUserId, sessionUser],
   )
 
   const login = useCallback(
-    (email: string, password: string, remember = true) => {
+    async (email: string, password: string, remember = true) => {
+      if (!isForgeConfigured) {
+        throw new Error(
+          "Forge Console n'est pas configure. Renseignez VITE_FORGE_PROJECT_KEY et VITE_FORGE_API_KEY.",
+        )
+      }
+
       const normalizedEmail = email.trim().toLowerCase()
-      const user = db.users.find((item) => item.email.trim().toLowerCase() === normalizedEmail)
-      if (!user || user.password !== password) {
-        throw new Error('Email ou mot de passe incorrect.')
+      const session = await forgeAuth.login<Record<string, unknown>>(
+        { email: normalizedEmail, password },
+        remember,
+      )
+
+      let profileRow = session.user ?? null
+      try {
+        profileRow = await forgeAuth.me<Record<string, unknown>>()
+      } catch {
+        profileRow = session.user ?? null
       }
+
+      const profile = profileRow ? normalizeUserRow(profileRow) : null
+      let remote: Database
+      try {
+        remote = await loadRemoteDatabase()
+      } catch (error) {
+        forgeAuth.logout()
+        throw error
+      }
+      const user =
+        (profile ? remote.users.find((item) => item.id === profile.id) : undefined) ??
+        remote.users.find(
+          (item) => item.email.trim().toLowerCase() === normalizedEmail,
+        ) ??
+        profile
+
+      if (!user) throw new Error('Profil utilisateur introuvable.')
       if (user.status !== 'active') {
-        throw new Error('Ce compte est dÃ©sactivÃ©. Contactez un administrateur.')
+        throw new Error('Ce compte est désactivé. Contactez un administrateur.')
       }
-      setCurrentUserIdState(user.id)
-      storeSession(user.id, remember)
+
+      applyDb(remote)
+      lastSyncedRef.current = remote
+      setSessionUser(user)
+      setCurrentUserId(user.id)
       return user
     },
-    [db.users],
+    [applyDb],
   )
 
   const logout = useCallback(() => {
-    clearSession()
-    setCurrentUserIdState(null)
-  }, [])
+    forgeAuth.logout()
+    const empty = createEmptyDatabase()
+    applyDb(empty)
+    lastSyncedRef.current = empty
+    setSessionUser(null)
+    setCurrentUserId(null)
+    setSyncError(null)
+  }, [applyDb])
+
+  const clearSyncError = useCallback(() => setSyncError(null), [])
+
 
   const requireActor = useCallback((): User => {
     if (!currentUser) {
-      throw new Error('Votre session a expirÃ©. Veuillez vous reconnecter.')
+      throw new Error('Votre session a expiré. Veuillez vous reconnecter.')
     }
     return currentUser
   }, [currentUser])
@@ -285,7 +411,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const actor = requireActor()
       if (!can(actor.role, action)) {
         throw new Error(
-          `Votre rÃ´le (${actor.role}) ne vous autorise pas Ã  effectuer cette action.`,
+          `Votre rôle (${actor.role}) ne vous autorise pas à effectuer cette action.`,
         )
       }
       return actor
@@ -293,45 +419,81 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [requireActor],
   )
 
-  const updateDb = useCallback((updater: (draft: Database) => void) => {
-    setDb((previous) => {
-      const draft = cloneDatabase(previous)
+  const updateDb = useCallback(
+    (updater: (draft: Database) => void) => {
+      const draft = cloneDatabase(dbRef.current)
       updater(draft)
-      return draft
-    })
-  }, [])
+      applyDb(draft)
+      enqueueSync(draft)
+    },
+    [applyDb, enqueueSync],
+  )
 
   const resetDb = useCallback(() => {
     requireAction('data.reset')
-    clearPersistedDatabase()
-    setDb(cloneSeed())
-  }, [requireAction])
+    const next = createEmptyDatabase()
+    next.company = { ...dbRef.current.company }
+    next.users = dbRef.current.users.map((user) => ({ ...user, driverId: undefined }))
+    applyDb(next)
+    enqueueSync(next)
+  }, [applyDb, enqueueSync, requireAction])
 
   const importDb = useCallback(
     (data: Database) => {
       requireAction('settings.manage')
       if (!isDatabase(data)) throw new Error('Le fichier JSON ne correspond pas au format attendu.')
-      setDb(JSON.parse(JSON.stringify(data)) as Database)
+      const uuidPattern =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      const collections = [
+        data.users,
+        data.drivers,
+        data.vehicles,
+        data.assignments,
+        data.dues,
+        data.payments,
+        data.expenses,
+        data.advances,
+        data.advanceRepayments,
+        data.breakdowns,
+        data.repairs,
+        data.mileageLogs,
+        data.maintenance,
+        data.documents,
+        data.treasuryEntries,
+        data.cashSessions,
+        data.audit,
+      ]
+      if (collections.some((items) => items.some((item) => !uuidPattern.test(item.id)))) {
+        throw new Error(
+          "Cette sauvegarde utilise d'anciens identifiants. Elle est incompatible avec la base Forge (UUID).",
+        )
+      }
+      const next = JSON.parse(JSON.stringify(data)) as Database
+      applyDb(next)
+      enqueueSync(next)
     },
-    [requireAction],
+    [applyDb, enqueueSync, requireAction],
   )
 
   const changePassword = useCallback(
-    (currentPassword: string, newPassword: string) => {
+    async (currentPassword: string, newPassword: string) => {
       const actor = requireActor()
-      if (actor.password !== currentPassword) {
-        throw new Error('Le mot de passe actuel est incorrect.')
-      }
       if (newPassword.length < 4) {
-        throw new Error('Le nouveau mot de passe doit contenir au moins 4 caractÃ¨res.')
+        throw new Error('Le nouveau mot de passe doit contenir au moins 4 caractères.')
       }
       if (newPassword === currentPassword) {
-        throw new Error('Le nouveau mot de passe doit Ãªtre diffÃ©rent de lâ€™ancien.')
+        throw new Error('Le nouveau mot de passe doit être différent de l’ancien.')
       }
+
+      await forgeAuth.login(
+        { email: actor.email.trim().toLowerCase(), password: currentPassword },
+        true,
+      )
+      await updateUserPassword(actor.id, newPassword)
+
       updateDb((draft) => {
         const target = draft.users.find((item) => item.id === actor.id)
-        if (!target) throw new Error('Utilisateur introuvable.')
-        target.password = newPassword
+        if (target) target.password = ''
         draft.audit.unshift(
           makeAudit(
             actor.id,
@@ -339,7 +501,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             'Utilisateur',
             actor.id,
             '',
-            'Mot de passe modifiÃ©',
+            'Mot de passe modifié',
             'Changement de mot de passe depuis Mon compte',
           ),
         )
@@ -371,17 +533,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
     (input: NewPaymentInput) => {
       const actor = requireAction('payments.record')
       if (!Number.isFinite(input.amount) || input.amount <= 0) {
-        throw new Error('Le montant reÃ§u doit Ãªtre supÃ©rieur Ã  zÃ©ro.')
+        throw new Error('Le montant reçu doit être supérieur à zéro.')
       }
 
       const assignment = db.assignments.find((item) => item.id === input.assignmentId)
       if (!assignment) throw new Error('Affectation introuvable.')
       const due = db.dues.find((item) => item.id === input.dueId)
-      if (!due) throw new Error('SÃ©lectionnez une Ã©chÃ©ance Ã  rÃ©gler.')
-      if (due.status === 'waived') throw new Error('Cette Ã©chÃ©ance a Ã©tÃ© annulÃ©e.')
+      if (!due) throw new Error('Sélectionnez une échéance à régler.')
+      if (due.status === 'waived') throw new Error('Cette échéance a été annulée.')
 
       const remaining = Math.max(0, due.expectedAmount - due.paidAmount)
-      if (remaining <= 0) throw new Error('Cette Ã©chÃ©ance est dÃ©jÃ  entiÃ¨rement payÃ©e.')
+      if (remaining <= 0) throw new Error('Cette échéance est déjà entièrement payée.')
       const amount = Math.min(input.amount, remaining)
 
       const payment: Payment = {
@@ -406,11 +568,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const draftAssignment = draft.assignments.find((item) => item.id === input.assignmentId)
         if (!draftAssignment) throw new Error('Affectation introuvable.')
         const draftDue = draft.dues.find((item) => item.id === input.dueId)
-        if (!draftDue) throw new Error('SÃ©lectionnez une Ã©chÃ©ance Ã  rÃ©gler.')
-        if (draftDue.status === 'waived') throw new Error('Cette Ã©chÃ©ance a Ã©tÃ© annulÃ©e.')
+        if (!draftDue) throw new Error('Sélectionnez une échéance à régler.')
+        if (draftDue.status === 'waived') throw new Error('Cette échéance a été annulée.')
 
         const draftRemaining = Math.max(0, draftDue.expectedAmount - draftDue.paidAmount)
-        if (draftRemaining <= 0) throw new Error('Cette Ã©chÃ©ance est dÃ©jÃ  entiÃ¨rement payÃ©e.')
+        if (draftRemaining <= 0) throw new Error('Cette échéance est déjà entièrement payée.')
         const applied = Math.min(payment.amount, draftRemaining)
         const appliedPayment: Payment = {
           ...payment,
@@ -429,7 +591,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             'Versement',
             appliedPayment.id,
             '',
-            `${appliedPayment.receiptNumber} â€” ${applied} ${draft.company.currency}`,
+            `${appliedPayment.receiptNumber} — ${applied} ${draft.company.currency}`,
             input.note || `Versement de ${driverName(getDriver(draft, draftDue.driverId))}`,
           ),
         )
@@ -445,7 +607,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const actor = requireAction('assignments.manage')
       const assignment = db.assignments.find((item) => item.id === assignmentId)
       if (!assignment) throw new Error('Affectation introuvable.')
-      if (assignment.status !== 'active') throw new Error('Cette affectation est terminÃ©e.')
+      if (assignment.status !== 'active') throw new Error('Cette affectation est terminée.')
       const existing = new Set(
         db.dues
           .filter((due) => due.assignmentId === assignmentId)
@@ -458,7 +620,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       updateDb((draft) => {
         const liveAssignment = draft.assignments.find((item) => item.id === assignmentId)
         if (!liveAssignment) throw new Error('Affectation introuvable.')
-        if (liveAssignment.status !== 'active') throw new Error('Cette affectation est terminÃ©e.')
+        if (liveAssignment.status !== 'active') throw new Error('Cette affectation est terminée.')
         const liveExisting = new Set(
           draft.dues
             .filter((due) => due.assignmentId === assignmentId)
@@ -487,12 +649,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
         draft.audit.unshift(
           makeAudit(
             actor.id,
-            'GÃ©nÃ©ration Ã©chÃ©ances',
+            'Génération échéances',
             'Affectation',
             liveAssignment.id,
             '',
-            `${added} Ã©chÃ©ance(s)`,
-            `GÃ©nÃ©ration jusquâ€™au ${untilDate}`,
+            `${added} échéance(s)`,
+            `Génération jusqu’au ${untilDate}`,
           ),
         )
       })
@@ -504,21 +666,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const waiveDue = useCallback(
     (dueId: ID, reason: string) => {
       const actor = requireAction('debts.manage')
-      if (!reason.trim()) throw new Error('Un ajustement doit Ãªtre justifiÃ©.')
+      if (!reason.trim()) throw new Error('Un ajustement doit être justifié.')
       updateDb((draft) => {
         const due = draft.dues.find((item) => item.id === dueId)
-        if (!due) throw new Error('Ã‰chÃ©ance introuvable.')
+        if (!due) throw new Error('Échéance introuvable.')
         const before = due.status
         due.status = 'waived'
         due.note = reason
         draft.audit.unshift(
           makeAudit(
             actor.id,
-            'Ajustement Ã©chÃ©ance',
-            'Ã‰chÃ©ance',
+            'Ajustement échéance',
+            'Échéance',
             due.id,
             before,
-            'AnnulÃ©e',
+            'Annulée',
             reason,
           ),
         )
@@ -533,7 +695,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       updateDb((draft) => {
         const assignment = draft.assignments.find((item) => item.id === assignmentId)
         if (!assignment) throw new Error('Affectation introuvable.')
-        if (assignment.status !== 'active') throw new Error('Cette affectation est dÃ©jÃ  terminÃ©e.')
+        if (assignment.status !== 'active') throw new Error('Cette affectation est déjà terminée.')
         assignment.status = 'ended'
         assignment.endDate = endDate
         assignment.notes = reason
@@ -546,7 +708,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             'Affectation',
             assignment.id,
             assignment.number,
-            'TerminÃ©e',
+            'Terminée',
             reason,
           ),
         )
@@ -559,7 +721,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     (input: NewExpenseInput) => {
       const actor = requireAction('expenses.manage')
       if (!Number.isFinite(input.amount) || input.amount <= 0) {
-        throw new Error('Le montant de la dÃ©pense doit Ãªtre supÃ©rieur Ã  zÃ©ro.')
+        throw new Error('Le montant de la dépense doit être supérieur à zéro.')
       }
       if (!input.description.trim()) throw new Error('La description est obligatoire.')
       updateDb((draft) => {
@@ -582,11 +744,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         draft.audit.unshift(
           makeAudit(
             actor.id,
-            'Enregistrement dÃ©pense',
-            'DÃ©pense',
+            'Enregistrement dépense',
+            'Dépense',
             expense.id,
             '',
-            `${expense.reference} â€” ${expense.amount} ${draft.company.currency}`,
+            `${expense.reference} — ${expense.amount} ${draft.company.currency}`,
             expense.description,
           ),
         )
@@ -598,9 +760,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const createAdvance = useCallback(
     (input: NewAdvanceInput) => {
       const actor = requireAction('advances.manage')
-      if (!input.driverId) throw new Error('SÃ©lectionnez un chauffeur.')
+      if (!input.driverId) throw new Error('Sélectionnez un chauffeur.')
       if (!Number.isFinite(input.amount) || input.amount <= 0) {
-        throw new Error("Le montant de l'avance doit Ãªtre supÃ©rieur Ã  zÃ©ro.")
+        throw new Error("Le montant de l'avance doit être supérieur à zéro.")
       }
       updateDb((draft) => {
         const advance: Advance = {
@@ -626,14 +788,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
           amount: advance.amount,
           method: 'cash',
           reference: advance.reference,
-          description: `Avance Ã  ${driverName(getDriver(draft, advance.driverId))}`,
+          description: `Avance à ${driverName(getDriver(draft, advance.driverId))}`,
           userId: actor.id,
         }
         draft.treasuryEntries.unshift(entry)
         draft.audit.unshift(
           makeAudit(
             actor.id,
-            'CrÃ©ation avance',
+            'Création avance',
             'Avance',
             advance.id,
             '',
@@ -650,13 +812,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     (input: NewRepaymentInput) => {
       const actor = requireAction('advances.manage')
       if (!Number.isFinite(input.amount) || input.amount <= 0) {
-        throw new Error('Le montant du remboursement doit Ãªtre supÃ©rieur Ã  zÃ©ro.')
+        throw new Error('Le montant du remboursement doit être supérieur à zéro.')
       }
       updateDb((draft) => {
         const advance = draft.advances.find((item) => item.id === input.advanceId)
         if (!advance) throw new Error('Avance introuvable.')
         const balance = advanceBalance(advance)
-        if (balance <= 0) throw new Error('Cette avance est dÃ©jÃ  soldÃ©e.')
+        if (balance <= 0) throw new Error('Cette avance est déjà soldée.')
         const amount = Math.min(input.amount, balance)
         const repayment: AdvanceRepayment = {
           id: uid('ar'),
@@ -690,8 +852,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const reportBreakdown = useCallback(
     (input: NewBreakdownInput) => {
       const actor = requireAction('breakdown.report')
-      if (!input.vehicleId) throw new Error('SÃ©lectionnez un vÃ©hicule.')
-      if (!input.description.trim()) throw new Error('DÃ©crivez le problÃ¨me constatÃ©.')
+      if (!input.vehicleId) throw new Error('Sélectionnez un véhicule.')
+      if (!input.description.trim()) throw new Error('Décrivez le problème constaté.')
       updateDb((draft) => {
         const breakdown: Breakdown = {
           id: uid('brk'),
@@ -713,12 +875,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
         draft.audit.unshift(
           makeAudit(
             actor.id,
-            'DÃ©claration panne',
+            'Déclaration panne',
             'Panne',
             breakdown.id,
             '',
             input.severity,
-            `${vehicleLabel(getVehicle(draft, input.vehicleId))} â€” ${input.description}`,
+            `${vehicleLabel(getVehicle(draft, input.vehicleId))} — ${input.description}`,
           ),
         )
       })
@@ -767,11 +929,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
             amount: input.actualCost,
             vehicleId: input.vehicleId,
             driverId: '',
-            description: `RÃ©paration ${repair.garage} â€” ${repair.diagnosis}`,
+            description: `Réparation ${repair.garage} — ${repair.diagnosis}`,
             paidBy: repair.garage,
             method: 'cash',
             receiptUrl: '',
-            notes: 'DÃ©pense gÃ©nÃ©rÃ©e depuis la fiche de rÃ©paration.',
+            notes: 'Dépense générée depuis la fiche de réparation.',
             userId: actor.id,
           }
           draft.expenses.unshift(expense)
@@ -780,11 +942,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         draft.audit.unshift(
           makeAudit(
             actor.id,
-            'Enregistrement rÃ©paration',
-            'RÃ©paration',
+            'Enregistrement réparation',
+            'Réparation',
             repair.id,
             '',
-            `${repair.status} â€” ${repair.actualCost} ${draft.company.currency}`,
+            `${repair.status} — ${repair.actualCost} ${draft.company.currency}`,
             repair.diagnosis,
           ),
         )
@@ -796,16 +958,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const addMileage = useCallback(
     (input: NewMileageInput) => {
       const actor = requireAction('mileage.manage')
-      if (!input.vehicleId) throw new Error('SÃ©lectionnez un vÃ©hicule.')
+      if (!input.vehicleId) throw new Error('Sélectionnez un véhicule.')
       if (!Number.isFinite(input.mileage) || input.mileage < 0) {
-        throw new Error('Le kilomÃ©trage doit Ãªtre positif.')
+        throw new Error('Le kilométrage doit être positif.')
       }
       updateDb((draft) => {
         const vehicle = draft.vehicles.find((item) => item.id === input.vehicleId)
-        if (!vehicle) throw new Error('VÃ©hicule introuvable.')
+        if (!vehicle) throw new Error('Véhicule introuvable.')
         if (input.mileage < vehicle.mileage) {
           throw new Error(
-            `Le kilomÃ©trage saisi (${input.mileage}) est infÃ©rieur au dernier relevÃ© (${vehicle.mileage}).`,
+            `Le kilométrage saisi (${input.mileage}) est inférieur au dernier relevé (${vehicle.mileage}).`,
           )
         }
         const log: MileageLog = {
@@ -822,8 +984,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         draft.audit.unshift(
           makeAudit(
             actor.id,
-            'RelevÃ© kilomÃ©trique',
-            'VÃ©hicule',
+            'Relevé kilométrique',
+            'Véhicule',
             vehicle.id,
             '',
             `${input.mileage} km`,
@@ -879,11 +1041,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         draft.audit.unshift(
           makeAudit(
             actor.id,
-            'Entretien effectuÃ©',
+            'Entretien effectué',
             'Entretien',
             task.id,
-            'PlanifiÃ©',
-            'EffectuÃ©',
+            'Planifié',
+            'Effectué',
             task.title,
           ),
         )
@@ -931,7 +1093,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     (input: NewTreasuryInput) => {
       const actor = requireAction('treasury.manage')
       if (!Number.isFinite(input.amount) || input.amount <= 0) {
-        throw new Error('Le montant doit Ãªtre supÃ©rieur Ã  zÃ©ro.')
+        throw new Error('Le montant doit être supérieur à zéro.')
       }
       updateDb((draft) => {
         const entry: TreasuryEntry = {
@@ -949,8 +1111,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         draft.audit.unshift(
           makeAudit(
             actor.id,
-            input.type === 'in' ? 'EntrÃ©e trÃ©sorerie' : 'Sortie trÃ©sorerie',
-            'TrÃ©sorerie',
+            input.type === 'in' ? 'Entrée trésorerie' : 'Sortie trésorerie',
+            'Trésorerie',
             entry.id,
             '',
             `${entry.amount} ${draft.company.currency}`,
@@ -982,7 +1144,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         draft.audit.unshift(
           makeAudit(
             actor.id,
-            'ClÃ´ture de caisse',
+            'Clôture de caisse',
             'Caisse',
             session.id,
             String(session.theoreticalAmount),
@@ -1000,6 +1162,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       db,
       currentUser,
       currentUserId,
+      isSyncing,
+      syncError,
+      clearSyncError,
       login,
       logout,
       changePassword,
@@ -1027,6 +1192,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       db,
       currentUser,
       currentUserId,
+      isSyncing,
+      syncError,
+      clearSyncError,
       login,
       logout,
       changePassword,
@@ -1052,12 +1220,28 @@ export function DataProvider({ children }: { children: ReactNode }) {
     ],
   )
 
+  if (!isReady) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f6f7fb] px-6 text-center dark:bg-[#121723]">
+        <div>
+          <span className="mx-auto block h-10 w-10 animate-spin border-2 border-primary border-t-transparent" />
+          <p className="mt-4 text-sm font-semibold text-dark dark:text-white">
+            Connexion à Forge Console...
+          </p>
+          <p className="mt-1 text-xs text-body dark:text-body-dark">
+            Chargement des données de l'agence.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>
 }
 
 export function useData(): DataContextValue {
   const context = useContext(DataContext)
-  if (!context) throw new Error('useData doit Ãªtre utilisÃ© dans DataProvider')
+  if (!context) throw new Error('useData doit être utilisé dans DataProvider')
   return context
 }
 

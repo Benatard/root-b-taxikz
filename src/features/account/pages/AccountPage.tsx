@@ -18,14 +18,14 @@ export default function AccountPage() {
   if (!currentUser) return null
   const config = getRoleConfig(currentUser.role)
 
-  const onSubmit = (event: FormEvent) => {
+  const onSubmit = async (event: FormEvent) => {
     event.preventDefault()
     if (newPassword !== confirmPassword) {
       notify('La confirmation ne correspond pas au nouveau mot de passe.', 'error')
       return
     }
     try {
-      changePassword(currentPassword, newPassword)
+      await changePassword(currentPassword, newPassword)
       notify('Votre mot de passe a été modifié.')
       setCurrentPassword('')
       setNewPassword('')
