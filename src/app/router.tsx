@@ -3,6 +3,7 @@ import AppLayout from '../components/layout/AppLayout'
 import AccountPage from '../features/account/pages/AccountPage'
 import AdvancesPage from '../features/advances/pages/AdvancesPage'
 import AssignmentsPage from '../features/assignments/pages/AssignmentsPage'
+import AssistantPage from '../features/assistant/pages/AssistantPage'
 import LoginPage from '../features/auth/pages/LoginPage'
 import DashboardPage from '../features/dashboard/pages/DashboardPage'
 import DebtsPage from '../features/debts/pages/DebtsPage'
@@ -149,6 +150,14 @@ export default function AppRoutes() {
             element={
               <RequireModule module="notifications">
                 <NotificationsPage />
+              </RequireModule>
+            }
+          />
+          <Route
+            path="assistant"
+            element={
+              <RequireModule module="assistant">
+                <AssistantPage />
               </RequireModule>
             }
           />

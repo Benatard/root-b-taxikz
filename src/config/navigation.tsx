@@ -6,6 +6,7 @@ import {
   FiBell,
   FiBriefcase,
   FiCreditCard,
+  FiCpu,
   FiDollarSign,
   FiFileText,
   FiGrid,
@@ -49,6 +50,7 @@ export const navSections: NavSection[] = [
       { to: '/app', label: 'Tableau de bord', icon: FiGrid, module: 'dashboard', end: true },
       { to: '/app/rapports', label: 'Rapports', icon: FiBarChart2, module: 'reports' },
       { to: '/app/notifications', label: 'Notifications', icon: FiBell, module: 'notifications' },
+      { to: '/app/assistant', label: 'Assistant IA', icon: FiCpu, module: 'assistant' },
     ],
   },
   {

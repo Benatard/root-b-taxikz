@@ -19,6 +19,7 @@ export type ModuleKey =
   | 'users'
   | 'settings'
   | 'account'
+  | 'assistant'
   | 'driverSpace'
 
 export type ActionKey =
@@ -119,6 +120,10 @@ export const moduleInfo: Record<ModuleKey, ModuleInfo> = {
     label: 'Mon compte',
     description: 'Profil, rôle et droits d’accès.',
   },
+  assistant: {
+    label: 'Assistant IA',
+    description: 'Aide contextuelle basée sur le guide utilisateur de l’application.',
+  },
   driverSpace: {
     label: 'Mon espace',
     description: 'Profil, véhicule affecté, versements, dettes et reçus.',
@@ -151,6 +156,7 @@ const OWNER_MODULES: ModuleKey[] = [
   'users',
   'settings',
   'account',
+  'assistant',
 ]
 
 const OWNER_ACTIONS: ActionKey[] = [
@@ -203,6 +209,7 @@ export const roleConfig: Record<UserRole, RoleConfig> = {
       'reports',
       'notifications',
       'account',
+      'assistant',
     ],
     actions: [
       'payments.record',
@@ -216,7 +223,7 @@ export const roleConfig: Record<UserRole, RoleConfig> = {
     label: 'Chauffeur',
     description:
       'Espace personnel : véhicule affecté, conditions, versements, dettes et reçus.',
-    modules: ['driverSpace', 'notifications', 'account'],
+    modules: ['driverSpace', 'notifications', 'account', 'assistant'],
     actions: ['breakdown.report', 'gps.share'],
   },
 }

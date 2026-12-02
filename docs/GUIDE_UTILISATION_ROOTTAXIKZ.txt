@@ -1,0 +1,1928 @@
+================================================================================
+ROOT-TAXIKZ
+GUIDE COMPLET D'UTILISATION ET D'ADMINISTRATION
+Version 1.0 - Agence de transport / gestion de taxis
+================================================================================
+
+Ce guide décrit l'ensemble des fonctionnalités de l'application Root-Taxikz :
+connexion, rôles et permissions, navigation, gestion des chauffeurs, véhicules,
+affectations, versements, dettes, dépenses, avances, trésorerie, maintenance,
+kilométrage, documents, suivi GPS, notifications, espace chauffeur, utilisateurs,
+paramètres, sauvegardes, rapports, dépannage et mise en service.
+
+Le guide est aussi la base de connaissances de l'assistant intégré. L'assistant
+répond uniquement à partir des passages de ce document : il ne modifie aucune
+donnée et ne remplace pas un administrateur.
+
+Conventions utilisées :
+- Les libellés entre guillemets sont les libellés affichés dans l'application.
+- Les dates sont affichées au format JJ/MM/AAAA.
+- Les montants sont affichés sans décimales, suivis de la devise configurée.
+- La devise par défaut est le franc congolais (FC).
+- Les routes commencent par /app pour les pages privées.
+- "Forge Console" désigne la base PostgreSQL distante utilisée par l'application.
+
+--------------------------------------------------------------------------------
+1. PRESENTATION GENERALE ET ARCHITECTURE
+--------------------------------------------------------------------------------
+Page : /app
+
+1.1 À quoi sert Root-Taxikz
+Root-Taxikz est une application web de gestion d'une agence de transport ou de
+taxis. Elle centralise :
+- les fiches des chauffeurs et des véhicules ;
+- les affectations de véhicules aux chauffeurs ;
+- les échéances de versement, les encaissements et les reçus ;
+- les dettes, les paiements partiels et les retards ;
+- les dépenses, les avances, les remboursements et la trésorerie ;
+- les pannes, réparations, relevés kilométriques et entretiens ;
+- les documents administratifs et leurs échéances ;
+- le suivi GPS des véhicules depuis le téléphone du chauffeur ;
+- les alertes, les rapports, les utilisateurs et les paramètres de l'agence.
+
+L'application est conçue pour trois profils : Propriétaire, Gestionnaire et
+Chauffeur. Chaque profil ne voit que les modules autorisés.
+
+1.2 Fonctionnement général des données
+L'application n'a pas de serveur métier propre. Elle fonctionne ainsi :
+1. L'utilisateur se connecte via l'authentification Forge Console.
+2. L'application charge toutes les tables métier depuis Forge.
+3. Les données sont conservées en mémoire dans le navigateur.
+4. Chaque modification est appliquée immédiatement à l'écran.
+5. Une synchronisation en arrière-plan envoie les changements vers Forge.
+6. Les identifiants locaux sont remplacés par les identifiants Forge après création.
+
+Conséquence importante : sans connexion à Forge, la connexion et le chargement
+des données sont impossibles. Les données ne sont pas stockées durablement dans
+le navigateur.
+
+1.3 Synchronisation et indicateurs
+Pendant une synchronisation, un bandeau affiche :
+- "Synchronisation avec Forge Console..."
+En cas d'échec, un bandeau affiche :
+- "Synchronisation Forge impossible."
+- le message détaillé de l'erreur ;
+- un bouton "Masquer".
+
+Les synchronisations sont mises en file d'attente pour éviter que deux
+enregistrements se chevauchent. En cas d'erreur, l'application tente de recharger
+la base Forge pour repartir d'un état fiable.
+
+1.4 Structure des données
+Les principales collections sont :
+- company : paramètres de l'agence ;
+- users : comptes utilisateurs ;
+- drivers : chauffeurs ;
+- vehicles : véhicules ;
+- assignments : affectations ;
+- dues : échéances de versement ;
+- payments : versements ;
+- expenses : dépenses ;
+- advances et advanceRepayments : avances et remboursements ;
+- breakdowns et repairs : pannes et réparations ;
+- mileageLogs et maintenance : relevés kilométriques et entretiens ;
+- documents : documents administratifs ;
+- treasuryEntries et cashSessions : trésorerie et clôtures de caisse ;
+- audit : journal d'audit ;
+- gpsPositions : positions GPS.
+
+1.5 Limites techniques à connaître
+- La liste des tables Forge est limitée à environ 10 000 lignes par table.
+- Les positions GPS sont limitées à 8 000 au total et 1 200 par véhicule.
+- Les permissions sont contrôlées dans l'interface et dans les actions métier,
+  mais la clé API Forge est présente côté navigateur.
+- Le suivi GPS V1 utilise le navigateur du téléphone, pas un boîtier GPS physique.
+- Aucun suivi GPS ne fonctionne en arrière-plan si la page est fermée.
+
+--------------------------------------------------------------------------------
+2. PREMIERS PAS : CONNEXION, SESSION ET COMPTE
+--------------------------------------------------------------------------------
+Page : /connexion
+
+2.1 Se connecter
+1. Ouvrir l'application.
+2. Aller sur "Connexion" ou "/connexion".
+3. Saisir "Adresse email".
+4. Saisir "Mot de passe".
+5. Laisser cochée la case "Rester connecté sur cet appareil" si l'appareil est
+   personnel et de confiance.
+6. Cliquer sur "Se connecter".
+
+Pendant la connexion, le bouton affiche "Connexion...".
+Après la connexion :
+- un Chauffeur est redirigé vers "/app/mon-espace" ;
+- un Propriétaire ou un Gestionnaire est redirigé vers la page demandée ou vers
+  le tableau de bord "/app" ;
+- un message de bienvenue affiche "Bienvenue {nom}.".
+
+2.2 Compte initial
+Le script SQL crée un compte initial :
+- Email : admin@roottaxi.cd
+- Mot de passe : admin
+- Rôle : Propriétaire
+
+Ce compte doit être modifié après la première connexion. Le mot de passe initial
+est public et ne doit pas rester en service.
+
+2.3 Session et "Rester connecté"
+- Case cochée : le jeton est conservé dans le stockage local du navigateur.
+- Case décochée : le jeton est conservé pour l'onglet en cours seulement.
+- Au redémarrage, l'application tente de restaurer la session.
+- Pendant la restauration, un écran affiche "Connexion à Forge Console..." puis
+  "Chargement des données de l'agence.".
+- Si la restauration échoue, l'utilisateur est déconnecté et la base locale est
+  vidée (les données restent dans Forge).
+
+2.4 Se déconnecter
+La déconnexion est disponible :
+- dans le menu du compte en haut à droite ;
+- dans le pied de la barre latérale.
+Libellé : "Se déconnecter".
+Effet : suppression du jeton local, remise à zéro de la base en mémoire et retour
+à la page de connexion.
+
+2.5 Modifier son mot de passe
+1. Ouvrir "Mon compte" (menu du compte ou "/app/mon-compte").
+2. Dans "Modifier le mot de passe", saisir "Mot de passe actuel".
+3. Saisir "Nouveau mot de passe".
+4. Confirmer le nouveau mot de passe.
+5. Cliquer sur "Enregistrer le nouveau mot de passe".
+
+Règles :
+- le nouveau mot de passe doit contenir au moins 4 caractères ;
+- il doit être différent de l'ancien ;
+- la confirmation doit correspondre.
+Messages possibles :
+- "La confirmation ne correspond pas au nouveau mot de passe."
+- "Le nouveau mot de passe doit contenir au moins 4 caractères."
+- "Le nouveau mot de passe doit être différent de l'ancien."
+
+La vérification de l'ancien mot de passe nécessite que Forge soit joignable.
+
+2.6 Page "Mon compte"
+La page "Profil et droits d'accès" affiche :
+- le nom, l'email et le rôle ;
+- le nombre de modules accessibles ;
+- le nombre d'actions autorisées ;
+- la liste des modules accessibles.
+
+Il n'est pas possible de modifier son nom, son email ou son rôle depuis cette
+page. Seul un Propriétaire peut modifier les comptes dans "Utilisateurs".
+
+2.7 Problèmes de connexion
+- "Forge Console n'est pas configure..." : les variables d'environnement Forge
+  sont absentes ou l'application n'a pas été redémarrée après modification.
+- "Ce compte est désactivé. Contactez un administrateur." : le statut du compte
+  est Inactif.
+- "Profil utilisateur introuvable." : le compte existe dans l'authentification
+  Forge mais pas dans la table users chargée.
+- Identifiants refusés : vérifier l'email et le mot de passe, puis contacter le
+  Propriétaire.
+
+--------------------------------------------------------------------------------
+3. ROLES, MODULES ET PERMISSIONS
+--------------------------------------------------------------------------------
+Page : /app/mon-compte
+
+3.1 Les trois rôles
+- Propriétaire : accès complet. Il gère les utilisateurs, les paramètres, les
+  sauvegardes, les réparations, les avances, la trésorerie et la configuration.
+- Gestionnaire : gestion quotidienne. Il encaisse les versements, enregistre les
+  dépenses, les relevés kilométriques, consulte les rapports, les dettes et le
+  GPS, et peut déclarer des pannes.
+- Chauffeur : accès à son espace personnel, à ses échéances, à ses versements, à
+  ses avances, aux notifications et au partage GPS.
+
+3.2 Modules et libellés
+- dashboard : Tableau de bord
+- drivers : Chauffeurs
+- vehicles : Véhicules
+- gps : Suivi GPS
+- assignments : Affectations
+- payments : Versements
+- debts : Dettes & impayés
+- expenses : Dépenses
+- advances : Avances
+- maintenance : Maintenance
+- mileage : Kilométrage & entretien (menu "Kilométrage")
+- documents : Contrats & documents (menu "Documents")
+- treasury : Trésorerie
+- reports : Rapports
+- notifications : Notifications
+- users : Utilisateurs
+- settings : Paramètres
+- account : Mon compte
+- driverSpace : Mon espace (menu "Espace chauffeur")
+- assistant : Assistant IA
+
+3.3 Actions métier
+- drivers.manage : créer, modifier, activer ou désactiver un chauffeur.
+- vehicles.manage : créer, modifier ou supprimer un véhicule.
+- gps.share : partager la position depuis l'espace chauffeur.
+- assignments.manage : créer, modifier, terminer une affectation et générer les
+  échéances.
+- payments.record : enregistrer un versement.
+- payments.cancel : annuler un versement (action déclarée, sans écran dédié).
+- debts.manage : annuler une échéance avec motif.
+- expenses.manage : enregistrer une dépense.
+- advances.manage : créer une avance et enregistrer un remboursement.
+- maintenance.manage : enregistrer une réparation ou clôturer une panne.
+- breakdown.report : déclarer une panne.
+- mileage.manage : ajouter un relevé kilométrique, programmer ou clôturer un
+  entretien.
+- documents.manage : ajouter ou supprimer un document.
+- treasury.manage : mouvement manuel de caisse et clôture de caisse.
+- reports.view : consulter les rapports.
+- users.manage : gérer les utilisateurs.
+- settings.manage : modifier les paramètres et restaurer une sauvegarde.
+- data.reset : réinitialiser les données métier.
+
+3.4 Permissions par rôle
+Propriétaire :
+- modules : dashboard, drivers, vehicles, gps, assignments, payments, debts,
+  expenses, advances, maintenance, mileage, documents, treasury, reports,
+  notifications, users, settings, account, assistant ;
+- actions : toutes.
+- Il n'a pas le module driverSpace.
+
+Gestionnaire :
+- modules : dashboard, drivers, vehicles, gps, assignments, payments, debts,
+  expenses, advances, maintenance, mileage, documents, treasury, reports,
+  notifications, account, assistant ;
+- actions : payments.record, expenses.manage, mileage.manage, breakdown.report,
+  reports.view.
+- Il ne peut pas créer un chauffeur, un véhicule, une affectation, une avance,
+  une réparation, un document, ni gérer les utilisateurs ou les paramètres.
+
+Chauffeur :
+- modules : driverSpace, notifications, account, assistant ;
+- actions : breakdown.report, gps.share.
+- Il ne voit pas les pages de gestion.
+
+3.5 Comment les permissions s'appliquent
+- La barre latérale masque les modules non autorisés.
+- Une route non autorisée affiche "Accès restreint", "Module non autorisé", puis
+  "Votre rôle ne permet pas d'accéder au module « ... »." avec un bouton
+  "Retour au tableau de bord".
+- Les boutons d'action sont masqués quand l'action n'est pas autorisée.
+- Les actions métier vérifient aussi la permission et peuvent renvoyer
+  "Votre rôle (...) ne vous autorise pas à effectuer cette action.".
+- "Mon compte" reste accessible à tous les utilisateurs connectés.
+
+3.6 Exemples concrets
+- Un Gestionnaire peut consulter les chauffeurs et exporter la liste, mais ne
+  peut pas créer ou modifier un chauffeur.
+- Un Gestionnaire peut enregistrer un versement et une dépense.
+- Un Gestionnaire peut déclarer une panne mais pas enregistrer une réparation.
+- Un Chauffeur peut signaler une panne depuis son espace et partager sa position.
+- Seul le Propriétaire peut restaurer une sauvegarde ou réinitialiser la base.
+
+3.7 Assistant IA
+Page : /app/assistant
+L'entrée "Assistant IA" ouvre la page "/app/assistant". Elle est disponible pour
+les trois rôles : Propriétaire, Gestionnaire et Chauffeur.
+L'assistant :
+- répond uniquement à partir des passages de ce guide ;
+- ne modifie aucune donnée et ne déclenche aucune action métier ;
+- indique la section du guide utilisée et propose un lien vers la page concernée ;
+- adapte ses suggestions au rôle de l'utilisateur connecté ;
+- invite à préciser l'action et la page quand la question est trop vague.
+Utilisation :
+1. Ouvrir "Assistant IA" dans la section "Pilotage".
+2. Saisir une question, par exemple "Comment enregistrer un versement ?".
+3. Cliquer sur "Envoyer" ou appuyer sur Entrée.
+4. Lire la réponse et consulter les sources proposées.
+5. Utiliser "Effacer la conversation" pour repartir de zéro.
+L'assistant ne remplace pas le Propriétaire pour les problèmes d'accès, de
+sécurité, de suppression ou de restauration. Dans ces cas, contacter
+l'administrateur du système.
+
+--------------------------------------------------------------------------------
+4. NAVIGATION ET INTERFACE
+--------------------------------------------------------------------------------
+Page : /app
+
+4.1 Barre latérale
+Sections et éléments dans l'ordre :
+1. Mon espace
+   - Espace chauffeur (/app/mon-espace)
+2. Pilotage
+   - Tableau de bord (/app)
+   - Rapports (/app/rapports)
+   - Notifications (/app/notifications)
+   - Assistant IA (/app/assistant)
+3. Exploitation
+   - Chauffeurs (/app/chauffeurs)
+   - Véhicules (/app/vehicules)
+   - Suivi GPS (/app/gps)
+   - Affectations (/app/affectations)
+   - Maintenance (/app/maintenance)
+   - Kilométrage (/app/kilometrage)
+   - Documents (/app/documents)
+4. Finances
+   - Versements (/app/versements)
+   - Dettes & impayés (/app/dettes)
+   - Dépenses (/app/depenses)
+   - Avances (/app/avances)
+   - Trésorerie (/app/tresorerie)
+5. Administration
+   - Utilisateurs (/app/utilisateurs)
+   - Paramètres (/app/parametres)
+
+Les sections vides sont masquées. Un Chauffeur ne voit que "Mon espace" et
+"Notifications" et "Assistant IA" selon les modules.
+
+4.2 Barre supérieure
+La barre supérieure affiche :
+- le bouton de menu sur mobile ;
+- le titre de la page et le sous-titre "{nom de l'agence} · {date longue}" ;
+- le bouton "Nouveau versement" si l'utilisateur peut enregistrer un versement ;
+- la bascule de thème clair/sombre ;
+- la cloche des notifications ;
+- le menu du compte.
+
+4.3 Notifications dans la barre supérieure
+La cloche affiche un compteur. Le panneau liste les 5 alertes les plus récentes.
+S'il n'y a aucune alerte : "Aucune alerte. Tout est à jour.".
+Un lien "Voir toutes les notifications" ouvre la page complète.
+Pour un Chauffeur, les alertes sont limitées à son dossier et pointent vers son
+espace personnel.
+
+4.4 Thème clair et sombre
+La bascule de thème se trouve dans la barre supérieure. Le choix est conservé
+dans le navigateur sous la clé roottaxi-theme.
+
+4.5 Messages de synchronisation
+Les bandeaux de synchronisation apparaissent en haut de la zone de contenu :
+- "Synchronisation avec Forge Console..." pendant l'envoi ;
+- "Synchronisation Forge impossible." en cas d'échec, avec un bouton "Masquer".
+
+4.6 Page d'accueil publique
+La page d'accueil présente :
+- l'identité de l'agence ;
+- les statistiques publiques du parc ;
+- les véhicules et les services ;
+- les espaces par rôle ;
+- les coordonnées de contact.
+
+Les boutons "Espace de gestion" ou "Mon espace" permettent d'aller vers la
+connexion ou vers l'application selon la session.
+
+4.7 Formats et exports
+- Les montants sont formatés avec un espace comme séparateur de milliers.
+- Les dates sont au format français.
+- Les exports CSV utilisent le point-virgule et un BOM UTF-8 pour Excel.
+- Les impressions de reçus et de rapports ouvrent la fenêtre d'impression du
+  navigateur.
+
+4.8 Notifications toast
+Les opérations affichent un message en haut à droite :
+- succès : création, modification, synchronisation, export ;
+- avertissement : filtre vide, action impossible ;
+- erreur : validation ou échec métier.
+Les messages disparaissent automatiquement après quelques secondes.
+
+--------------------------------------------------------------------------------
+5. TABLEAU DE BORD
+--------------------------------------------------------------------------------
+Page : /app
+
+5.1 Rôle de la page
+Le tableau de bord donne une vue d'ensemble calculée à partir des affectations,
+versements, dépenses, dettes, documents, pannes et entretiens réels.
+
+5.2 Synthèse du jour
+Le bandeau "Synthèse du jour" indique :
+- le nombre d'affectations en cours ;
+- le nombre de véhicules en service ;
+- le nombre de chauffeurs en retard de versement.
+Boutons :
+- "Voir le parc" vers les véhicules ;
+- "Maintenance" vers la maintenance.
+
+Les quatre indicateurs sont :
+- "Attendu aujourd'hui" : montant attendu des échéances dues aujourd'hui, hors
+  échéances annulées ;
+- "Reçu aujourd'hui" : versements datés d'aujourd'hui ;
+- "Restant aujourd'hui" : reste dû des échéances dues aujourd'hui ;
+- "Dettes totales" : reste dû de toutes les échéances échues non annulées.
+
+5.3 Cartes statistiques
+- "Véhicules" : véhicules hors statut Vendu, avec le détail en service et
+  disponibles.
+- "Chauffeurs actifs" : chauffeurs au statut Actif.
+- "Recettes du mois" : versements du mois, avec le pourcentage du montant attendu.
+- "Dépenses du mois" : dépenses du mois, avec le solde du mois.
+- "Affectations en cours" : contrats actifs.
+- "Véhicules en maintenance" : véhicules immobilisés à l'atelier.
+- "Chauffeurs en retard" : chauffeurs ayant au moins une échéance en retard.
+- "Documents à surveiller" : documents expirés ou expirant sous 30 jours.
+
+5.4 Graphique "Recettes et dépenses des 7 derniers jours"
+Le graphique compare les recettes et les dépenses jour par jour sur 7 jours.
+Survol d'une barre : "+recettes / -dépenses".
+
+5.5 Derniers versements
+Le tableau affiche les derniers versements : Reçu, Chauffeur, Période, Mode,
+Montant, Date.
+Lien "Tout voir" vers la page Versements.
+
+5.6 Véhicules les plus rentables
+Le tableau affiche le top 5 des véhicules par recettes. Colonnes : Véhicule,
+Recettes, Dépenses, Solde.
+Le solde est égal aux recettes moins les dépenses.
+
+5.7 Alertes
+La carte "Alertes" affiche jusqu'à 5 alertes :
+- retards de versement ;
+- documents expirés ou bientôt expirés ;
+- véhicules en panne ;
+- entretiens en retard ;
+- contrats d'affectation arrivant à échéance sous 14 jours.
+
+5.8 Meilleurs payeurs
+La carte affiche jusqu'à 5 chauffeurs ayant versé de l'argent, triés par montant
+cumulé. Le taux de paiement est calculé sur toutes les échéances non annulées.
+
+5.9 Échéances récentes
+La carte liste les échéances non annulées les plus récentes, avec chauffeur,
+date, montant attendu et statut.
+
+--------------------------------------------------------------------------------
+6. CHAUFFEURS
+--------------------------------------------------------------------------------
+Page : /app/chauffeurs
+
+6.1 Liste des chauffeurs
+La page affiche :
+- le nombre total de chauffeurs ;
+- les chauffeurs actifs ;
+- les chauffeurs suspendus ;
+- les dettes cumulées.
+
+Recherche : "Rechercher par nom, code, téléphone ou permis...".
+Filtres de statut : Tous les statuts, Actifs, Suspendus, En congé, Inactifs.
+
+Colonnes du tableau :
+- Chauffeur : nom complet, code, date d'engagement ;
+- Téléphone ;
+- Permis : numéro et date d'expiration ;
+- Véhicule affecté : véhicule de l'affectation active ;
+- Dette : montant dû arrivé à terme ;
+- Statut ;
+- Actions.
+
+Statuts :
+- Actif : peut être affecté ;
+- Suspendu : ne peut pas être affecté ;
+- En congé ;
+- Inactif.
+
+6.2 Créer un chauffeur
+Bouton "Nouveau chauffeur" si le rôle possède drivers.manage.
+Champs :
+- Code chauffeur, prérempli au format CHF-0001 ;
+- Statut ;
+- Sexe ;
+- Nom obligatoire ;
+- Postnom ;
+- Prénom obligatoire ;
+- Date de naissance ;
+- Téléphone obligatoire ;
+- Date d'engagement ;
+- Adresse ;
+- Personne à contacter ;
+- Numéro du permis obligatoire ;
+- Catégorie du permis ;
+- Date de délivrance ;
+- Date d'expiration ;
+- Photo par URL ;
+- Observations.
+
+Validations :
+- nom et prénom obligatoires ;
+- téléphone obligatoire ;
+- numéro de permis obligatoire ;
+- code chauffeur unique.
+
+6.3 Modifier un chauffeur
+Le bouton crayon ouvre le même formulaire prérempli.
+Les modifications sont journalisées dans l'audit.
+
+6.4 Fiche détaillée
+La fiche affiche :
+- statut ;
+- taux de paiement ;
+- dette actuelle ;
+- avances en cours ;
+- informations personnelles ;
+- affectation en cours ;
+- observations ;
+- dernières échéances ;
+- derniers versements ;
+- versements cumulés.
+
+6.5 Désactiver ou réactiver
+Le bouton d'activation permet :
+- de passer un chauffeur Actif à Inactif après confirmation ;
+- de réactiver un chauffeur Suspendu, En congé ou Inactif.
+Chaque changement est journalisé.
+
+6.6 Exporter
+Le bouton "Exporter" génère un CSV des chauffeurs filtrés :
+Code, Nom, Téléphone, Permis, Permis expire, Statut, Dette.
+
+6.7 Points d'attention
+- Il n'existe pas de suppression de chauffeur.
+- Un chauffeur ne peut avoir qu'une seule affectation active.
+- Un chauffeur inactif n'apparaît pas dans les listes de création d'affectation.
+
+--------------------------------------------------------------------------------
+7. VEHICULES
+--------------------------------------------------------------------------------
+Page : /app/vehicules
+
+7.1 Liste des véhicules
+Cartes :
+- Parc actif : véhicules hors vendus ;
+- En service ;
+- Disponibles ;
+- En maintenance.
+
+Recherche : "Rechercher par marque, modèle, plaque ou code...".
+Filtres : Tous les statuts, Disponibles, En service, En maintenance, Immobilisés,
+Vendus.
+
+Colonnes :
+- Véhicule : marque, modèle, code, année, type ;
+- Immatriculation ;
+- Chauffeur affecté ;
+- Kilométrage ;
+- Dette ;
+- Statut ;
+- Actions.
+
+Statuts :
+- Disponible ;
+- En service ;
+- En maintenance ;
+- Immobilisé ;
+- Vendu.
+
+7.2 Créer un véhicule
+Bouton "Nouveau véhicule" si le rôle possède vehicles.manage.
+Champs :
+- Code véhicule, prérempli VH-0001 ;
+- Marque obligatoire ;
+- Modèle obligatoire ;
+- Immatriculation obligatoire, enregistrée en majuscules ;
+- Couleur ;
+- Année ;
+- Type, par défaut Taxi ;
+- Places ;
+- Statut ;
+- Châssis ;
+- Moteur ;
+- Kilométrage actuel ;
+- Date d'acquisition ;
+- Prix d'achat ;
+- Photo par URL ;
+- Observations.
+
+Validations :
+- marque et modèle obligatoires ;
+- immatriculation obligatoire et unique.
+
+7.3 Modifier un véhicule
+Le formulaire permet de modifier toutes les informations. Le statut peut être
+changé manuellement.
+
+7.4 Supprimer un véhicule
+La suppression est refusée si le véhicule possède un historique :
+affectations, dépenses, versements, documents, relevés, entretiens, pannes ou
+positions GPS.
+Message : "Ce véhicule possède un historique. Passez son statut à « Vendu » ou
+« Immobilisé » au lieu de le supprimer.".
+Sinon, une confirmation est demandée et la suppression est journalisée.
+
+7.5 Fiche détaillée
+La fiche affiche :
+- statut ;
+- kilométrage ;
+- recettes ;
+- dette liée ;
+- fiche technique ;
+- affectation en cours ;
+- rentabilité : recettes, dépenses, résultat ;
+- entretiens récents ;
+- documents rattachés ;
+- observations.
+
+7.6 Exporter
+Le CSV des véhicules filtrés contient :
+Code, Marque, Modèle, Immatriculation, Kilométrage, Statut, Chauffeur, Dette.
+
+7.7 Points d'attention
+- Le statut du véhicule peut être modifié sans créer d'affectation.
+- Une affectation active place normalement le véhicule en service.
+- Les réparations ne bloquent pas la suppression, mais les positions GPS oui.
+
+--------------------------------------------------------------------------------
+8. AFFECTATIONS ET ECHEANCES
+--------------------------------------------------------------------------------
+Page : /app/affectations
+
+8.1 Rôle des affectations
+Une affectation relie un chauffeur à un véhicule et définit :
+- la période du contrat ;
+- le montant attendu ;
+- la fréquence de versement ;
+- l'heure limite ;
+- les jours travaillés et de repos ;
+- les conditions en cas de panne ou d'absence.
+
+8.2 Liste des affectations
+Cartes :
+- Affectations actives ;
+- Chauffeurs actifs ;
+- Véhicules en service ;
+- Contrats terminés.
+
+Recherche : "Rechercher par numéro, chauffeur ou véhicule...".
+Filtres : Tous les contrats, Actives, Terminées, Annulées.
+Les contrats actifs sont affichés en premier.
+
+Colonnes :
+- Contrat : numéro AFF-AAAA-XXXX ;
+- Chauffeur ;
+- Véhicule ;
+- Période ;
+- Montant ;
+- Fréquence et heure limite ;
+- Statut ;
+- Actions.
+
+8.3 Créer une affectation
+Bouton "Nouvelle affectation" si le rôle possède assignments.manage.
+Champs :
+- Chauffeur obligatoire, parmi les chauffeurs actifs non déjà affectés ;
+- Véhicule obligatoire, parmi les véhicules disponibles ou en service non déjà
+  affectés ;
+- Date de début obligatoire ;
+- Date de fin obligatoire ;
+- Montant attendu obligatoire et supérieur à zéro ;
+- Fréquence : Journalier, Hebdomadaire, Mensuel, Personnalisé ;
+- Période personnalisée en jours ;
+- Heure limite de versement ;
+- Jours travaillés ;
+- Jours de repos ;
+- Conditions en cas de panne ;
+- Conditions en cas d'absence ;
+- Notes internes.
+
+Validations :
+- chauffeur obligatoire ;
+- véhicule obligatoire ;
+- dates obligatoires ;
+- date de fin après ou égale à la date de début ;
+- montant supérieur à zéro ;
+- un chauffeur ne peut avoir qu'une affectation active ;
+- un véhicule ne peut avoir qu'une affectation active.
+
+Effets :
+- numéro généré ;
+- statut actif ;
+- historique des conditions initialisé ;
+- véhicule passé en service ;
+- échéances générées automatiquement ;
+- audit "Création affectation".
+
+8.4 Génération des échéances
+Chaque période commence à la date de début.
+Durées :
+- Journalier : 1 jour ;
+- Hebdomadaire : 7 jours ;
+- Mensuel : mois calendaire ;
+- Personnalisé : nombre de jours choisi.
+La date d'échéance correspond à la fin de la période.
+Le montant attendu est le montant de l'affectation.
+La dernière période peut dépasser la date de fin du contrat.
+La génération est limitée à 2 000 échéances.
+
+8.5 Modifier une affectation
+Les modifications possibles :
+- changer le chauffeur, le véhicule, les dates, le montant, la fréquence,
+  l'heure limite, les conditions et les notes.
+- un changement de montant, de fréquence ou de période personnalisée ajoute une
+  entrée dans l'historique des conditions.
+- les échéances déjà générées ne sont pas recalculées.
+
+8.6 Générer les échéances manuellement
+Action disponible sur un contrat actif.
+La cible est la date de fin si elle est proche, sinon aujourd'hui + 30 jours.
+Seules les échéances manquantes sont créées.
+Message : "Échéances générées jusqu'au {date}.".
+
+8.7 Terminer une affectation
+Bouton "Terminer" sur un contrat actif.
+Champs :
+- date de fin effective ;
+- motif obligatoire.
+Effets :
+- statut Terminée ;
+- date de fin mise à jour ;
+- motif enregistré dans les notes ;
+- véhicule repassé en Disponible s'il était En service ;
+- audit "Fin affectation".
+Les échéances déjà générées restent consultables dans les dettes.
+
+8.8 Fiche détaillée
+Affiche :
+- statut ;
+- montant attendu ;
+- encaissé ;
+- taux ;
+- conditions actuelles ;
+- clauses ;
+- historique des conditions ;
+- dernières échéances.
+
+8.9 Points d'attention
+- Il n'existe pas d'action d'annulation de contrat.
+- Les échéances futures ne sont pas supprimées à la fin du contrat.
+- La date de fin préremplie est la date du contrat, pas la date du jour.
+
+--------------------------------------------------------------------------------
+9. VERSEMENTS ET RECUS
+--------------------------------------------------------------------------------
+Page : /app/versements
+
+9.1 Liste des versements
+Cartes :
+- Encaissé aujourd'hui ;
+- Recettes du mois ;
+- Cumul encaissé ;
+- Reçus émis.
+
+Recherche : "Rechercher par reçu, chauffeur, véhicule...".
+Filtres :
+- mode : Tous les modes, Espèces, Mobile Money, Virement, Autre ;
+- dates Du et Au.
+Bandeau : nombre de versements affichés et total filtré.
+
+Colonnes :
+- Reçu ;
+- Date ;
+- Chauffeur et véhicule ;
+- Période ;
+- Montant ;
+- Mode ;
+- Reste après ;
+- Action "Imprimer le reçu".
+
+9.2 Enregistrer un versement
+Bouton "Enregistrer un versement" si le rôle possède payments.record.
+Le formulaire peut s'ouvrir depuis :
+- la page Versements ;
+- le bouton de la barre supérieure ;
+- la page Dettes ;
+- le tableau de bord.
+
+Champs :
+- Affectation obligatoire, parmi les affectations actives ;
+- Échéance à régler obligatoire, parmi les échéances non annulées avec un reste ;
+- Montant reçu obligatoire, ne peut pas dépasser le reste ;
+- Mode de paiement ;
+- Date du versement ;
+- Référence ;
+- Note.
+
+Informations affichées pour l'échéance : période, attendu, payé, reste, statut.
+
+Effets :
+- un numéro de reçu est généré au format PREFIX-AAAA-0001 ;
+- le montant payé de l'échéance est augmenté ;
+- l'échéance passe à Payé ou Partiel ;
+- un reçu imprimable est disponible ;
+- audit "Enregistrement versement".
+
+9.3 Imprimer un reçu
+Le reçu contient :
+- le nom, la raison sociale, l'adresse, le téléphone et l'email de l'agence ;
+- le numéro de reçu ;
+- la date ;
+- le chauffeur ;
+- le véhicule ;
+- la période ;
+- le mode de paiement ;
+- la référence ;
+- le montant reçu ;
+- le reste à payer ;
+- les zones de signature et de cachet.
+
+Si le navigateur bloque les fenêtres pop-up, aucun message n'est affiché.
+
+9.4 Exporter
+Le CSV des versements filtrés contient :
+Reçu, Date, Chauffeur, Véhicule, Période, Montant, Mode, Référence.
+
+9.5 Points d'attention
+- Aucune modification ni annulation de versement n'est proposée.
+- Les cartes KPI portent sur tous les versements, pas seulement sur les filtres.
+- Le montant est plafonné au reste dû.
+
+--------------------------------------------------------------------------------
+10. DETTES ET IMPAYES
+--------------------------------------------------------------------------------
+Page : /app/dettes
+
+10.1 Liste des dettes
+Cartes :
+- Dette totale : échéances échues non annulées ;
+- Échéances en retard ;
+- Paiements partiels ;
+- Chauffeurs débiteurs.
+
+Recherche : "Rechercher un chauffeur, un téléphone ou un véhicule...".
+Filtres : Tous les dossiers, Avec échéances en retard, Avec paiements partiels.
+
+Colonnes :
+- Chauffeur ;
+- Véhicule ;
+- En retard ;
+- Partiels ;
+- Dette ;
+- Dernière échéance ;
+- Actions.
+
+10.2 Consulter les dettes d'un chauffeur
+Le bouton œil ouvre la fiche des dettes :
+- dette arrivée à terme ;
+- véhicule ;
+- nombre d'échéances impayées ;
+- tableau des échéances avec période, date, attendu, payé, reste et statut.
+
+10.3 Encaisser depuis les dettes
+Le bouton carte ouvre le formulaire de versement sur l'affectation active du
+chauffeur. Si aucune affectation active : "Ce chauffeur n'a pas d'affectation
+active.".
+
+10.4 Annuler une échéance
+Action réservée au Propriétaire (debts.manage).
+Un motif est demandé. L'échéance passe au statut Annulé et sort du calcul de la
+dette et du taux de paiement.
+Audit : "Ajustement échéance".
+
+10.5 Règles de statut
+Ordre de priorité :
+1. Annulé si statut waived ;
+2. Payé si le reste est inférieur ou égal à zéro ;
+3. En retard si la date d'échéance est passée ;
+4. Partiel si un montant a été payé ;
+5. En attente sinon.
+
+Conséquence : une échéance partiellement payée mais échue est classée En retard.
+
+10.6 Exporter
+CSV des lignes filtrées :
+Chauffeur, Téléphone, Dette, Échéances en retard, Paiements partiels, Dernière
+échéance.
+
+10.7 Points d'attention
+- La dette ne compte que les échéances dont la date est passée ou aujourd'hui.
+- Les échéances futures restent visibles dans le détail mais ne sont pas comptées
+  dans la dette.
+- Une échéance annulée conserve son historique.
+
+--------------------------------------------------------------------------------
+11. DEPENSES
+--------------------------------------------------------------------------------
+Page : /app/depenses
+
+11.1 Liste des dépenses
+Cartes :
+- Dépenses du jour ;
+- Dépenses du mois ;
+- Total historique ;
+- Écritures.
+
+Recherche : "Rechercher par référence, description, véhicule...".
+Filtres :
+- catégorie : Toutes les catégories, Carburant, Réparation, Entretien, Achat de
+  pièces, Lavage, Stationnement, Frais administratifs, Assurance, Taxes et
+  autorisations, Salaire / rémunération, Autres dépenses ;
+- dates Du et Au.
+
+Colonnes :
+- Référence DEP-AAAA-#### ;
+- Date ;
+- Catégorie ;
+- Description, payeur et chauffeur ;
+- Véhicule ;
+- Montant ;
+- Mode ;
+- Justificatif ;
+- Action d'ouverture du justificatif.
+
+11.2 Enregistrer une dépense
+Bouton "Nouvelle dépense" si le rôle possède expenses.manage.
+Champs :
+- Date ;
+- Catégorie ;
+- Montant obligatoire et supérieur à zéro ;
+- Véhicule ;
+- Chauffeur ;
+- Mode de paiement ;
+- Description obligatoire ;
+- Payé par ;
+- Justificatif par URL ;
+- Notes.
+
+Effets :
+- référence DEP-AAAA-#### ;
+- ajout dans la liste ;
+- audit "Enregistrement dépense" ;
+- la dépense apparaît dans la trésorerie.
+
+11.3 Exporter
+CSV :
+Référence, Date, Catégorie, Description, Véhicule, Chauffeur, Montant, Mode,
+Payé par.
+
+11.4 Points d'attention
+- Aucune modification ni suppression de dépense.
+- Le justificatif est une URL externe, pas un fichier joint.
+- Les dépenses sans véhicule restent dans les totaux mais pas dans le tableau
+  des véhicules des rapports.
+
+--------------------------------------------------------------------------------
+12. AVANCES ET REMBOURSEMENTS
+--------------------------------------------------------------------------------
+Page : /app/avances
+
+12.1 Liste des avances
+Cartes :
+- Avances accordées ;
+- Solde à récupérer ;
+- Déjà récupéré ;
+- Avances en cours.
+
+Recherche : "Rechercher par référence, chauffeur ou motif...".
+Filtres : Toutes les avances, Soldes ouverts, Soldées.
+
+Colonnes :
+- Référence AV-AAAA-#### ;
+- Date ;
+- Chauffeur ;
+- Motif ;
+- Montant ;
+- Remboursé ;
+- Solde ;
+- Statut ;
+- Action de remboursement.
+
+12.2 Créer une avance
+Action réservée au Propriétaire (advances.manage).
+Champs :
+- Chauffeur actif obligatoire ;
+- Date ;
+- Montant supérieur à zéro ;
+- Motif obligatoire ;
+- Nombre d'échéances, descriptif ;
+- Mode de remboursement, descriptif ;
+- Note.
+
+Effets :
+- référence AV-AAAA-#### ;
+- statut En cours ;
+- sortie de trésorerie automatique de catégorie "Avance chauffeur" ;
+- audit "Création avance".
+
+12.3 Rembourser une avance
+Action disponible si le solde est positif.
+Champs :
+- Montant remboursé, prérempli avec le solde ;
+- Date ;
+- Mode ;
+- Note.
+
+Effets :
+- création d'un remboursement ;
+- augmentation du montant remboursé ;
+- clôture de l'avance si le solde devient nul ;
+- entrée de trésorerie via les remboursements ;
+- audit "Remboursement avance".
+
+12.4 Points d'attention
+- Le nombre d'échéances et le mode de remboursement ne génèrent pas
+  d'échéancier automatique ni de déduction automatique sur les versements.
+- Aucune modification ni suppression d'avance ou de remboursement.
+
+--------------------------------------------------------------------------------
+13. TRESORERIE ET CLOTURES DE CAISSE
+--------------------------------------------------------------------------------
+Page : /app/tresorerie
+
+13.1 Liste des mouvements
+Cartes :
+- Solde de trésorerie ;
+- Total entrées ;
+- Total sorties ;
+- Net du jour.
+
+Onglets :
+- Mouvements ;
+- Clôtures de caisse.
+
+Filtres des mouvements :
+- recherche : "Rechercher un mouvement..." ;
+- type : Tous les types, Entrées, Sorties ;
+- dates Du et Au.
+
+Colonnes :
+- Date ;
+- Catégorie ;
+- Description ;
+- Référence ;
+- Mode ;
+- Source : Versement, Avance, Dépense, Manuel ;
+- Montant signé.
+
+13.2 Origine du solde
+Le solde agrège :
+- les versements en entrée ;
+- les remboursements d'avances en entrée ;
+- les dépenses en sortie ;
+- les mouvements manuels en entrée ou en sortie ;
+- les sorties automatiques d'avances.
+
+13.3 Nouveau mouvement manuel
+Action réservée au Propriétaire (treasury.manage).
+Champs :
+- Date ;
+- Type : Entrée de caisse ou Sortie de caisse ;
+- Catégorie obligatoire ;
+- Montant supérieur à zéro ;
+- Mode ;
+- Référence ;
+- Description obligatoire.
+
+Effets : ajout d'un mouvement manuel, audit "Entrée trésorerie" ou "Sortie
+trésorerie".
+
+13.4 Clôturer la caisse
+Action réservée au Propriétaire.
+Champs :
+- Date ;
+- Fond de caisse initial ;
+- Solde théorique ;
+- Montant réel en caisse ;
+- Observation.
+
+L'écart affiché est : montant réel - solde théorique.
+Il est vert si l'écart est nul, rouge sinon.
+
+Effets :
+- création d'une clôture au statut fermé ;
+- calcul de l'écart ;
+- audit "Clôture de caisse".
+
+13.5 Exporter
+Le CSV des mouvements filtrés contient :
+Date, Type, Catégorie, Description, Référence, Montant, Source.
+L'onglet des clôtures n'a pas d'export dédié.
+
+13.6 Points d'attention
+- Le solde théorique est saisi manuellement, il n'est pas recalculé.
+- Le fond initial n'entre pas dans le calcul de l'écart.
+- Plusieurs clôtures peuvent exister pour le même jour.
+- Un mouvement manuel de sortie peut doubler une dépense déjà saisie.
+
+--------------------------------------------------------------------------------
+14. MAINTENANCE, PANNES ET REPARATIONS
+--------------------------------------------------------------------------------
+Page : /app/maintenance
+
+14.1 Liste des pannes et réparations
+Cartes :
+- Pannes ouvertes ;
+- En réparation ;
+- Réparées ;
+- Coût du mois.
+
+Onglets : Pannes et Réparations.
+Recherche :
+- Pannes : "Rechercher une panne, un véhicule..." ;
+- Réparations : "Rechercher un garage, diagnostic...".
+Filtre de statut selon l'onglet.
+
+14.2 Déclarer une panne
+Bouton "Déclarer une panne" si le rôle possède breakdown.report.
+Champs :
+- Véhicule obligatoire, non vendu ;
+- Chauffeur ;
+- Date de constat ;
+- Gravité : Faible, Moyenne, Élevée, Critique ;
+- Kilométrage au moment du constat ;
+- Photo par URL ;
+- Description obligatoire.
+
+Effets :
+- panne créée au statut Déclarée ;
+- une gravité Élevée ou Critique place le véhicule en maintenance ;
+- audit "Déclaration panne".
+
+Le Chauffeur peut déclarer une panne depuis son espace, avec le véhicule affecté
+limité dans la liste.
+
+14.3 Enregistrer une réparation
+Bouton "Nouvelle réparation" si le rôle possède maintenance.manage.
+Champs :
+- Panne obligatoire ;
+- Véhicule dérivé de la panne ;
+- Garage obligatoire ;
+- Statut : Planifiée, En cours, Terminée ;
+- Diagnostic obligatoire ;
+- Coût estimé ;
+- Coût réel ;
+- Début ;
+- Fin ;
+- Pièces utilisées ;
+- Notes.
+
+Effets :
+- la panne passe à Diagnostiquée, En réparation ou Réparée selon le statut ;
+- une réparation Terminée remet le véhicule Disponible s'il était en maintenance ;
+- une réparation Terminée avec un coût réel crée automatiquement une dépense de
+  catégorie Réparation ;
+- audit "Enregistrement réparation".
+
+14.4 Clôturer une panne
+Action du Propriétaire.
+Confirmation : "Clôturer cette panne sans réparation enregistrée ?".
+Effet : panne Clôturée ; si plus aucune panne ouverte, le véhicule peut repasser
+Disponible.
+Audit "Clôture panne".
+
+14.5 Statuts
+Pannes : Déclarée, Diagnostiquée, En réparation, Réparée, Clôturée.
+Réparations : Planifiée, En cours, Terminée.
+
+14.6 Points d'attention
+- Aucune modification ni suppression d'une panne ou d'une réparation.
+- Une panne peut être clôturée sans réparation.
+- Chaque réparation Terminée avec coût crée une dépense supplémentaire.
+
+--------------------------------------------------------------------------------
+15. KILOMETRAGE ET ENTRETIEN
+--------------------------------------------------------------------------------
+Page : /app/kilometrage
+
+15.1 Relevés kilométriques
+Cartes :
+- Relevés enregistrés ;
+- Véhicules suivis ;
+- Entretiens en retard ;
+- Entretiens planifiés.
+
+Onglets : Relevés et Entretiens.
+Recherche :
+- Relevés : "Rechercher un relevé, un véhicule..." ;
+- Entretiens : "Rechercher un entretien...".
+
+Tableau des relevés :
+Véhicule, Chauffeur, Date, Kilométrage, Note.
+
+15.2 Ajouter un relevé
+Bouton "Nouveau relevé" si le rôle possède mileage.manage.
+Champs :
+- Véhicule obligatoire ;
+- Chauffeur ;
+- Date ;
+- Nouveau kilométrage obligatoire ;
+- Note.
+
+Validations :
+- véhicule obligatoire ;
+- kilométrage positif ;
+- kilométrage supérieur ou égal au dernier relevé.
+Effets :
+- ajout du relevé ;
+- mise à jour du kilométrage du véhicule ;
+- audit "Relevé kilométrique".
+
+15.3 Programmer un entretien
+Bouton "Programmer un entretien" si mileage.manage.
+Champs :
+- Véhicule obligatoire ;
+- Type : Vidange, Pneus, Contrôle technique, Entretien général, Autre ;
+- Libellé obligatoire ;
+- Kilométrage cible ;
+- Date cible ;
+- Notes.
+
+Effets : tâche planifiée, audit "Programmation entretien".
+
+15.4 Marquer un entretien comme effectué
+Action sur un entretien non terminé.
+Confirmation : "Marquer cet entretien comme effectué ?".
+Effets : statut Effectué, date de réalisation, audit "Entretien effectué".
+
+15.5 Statut calculé
+- Effectué si le statut enregistré est done.
+- En retard si la date cible est passée ou si le kilométrage du véhicule atteint
+  la cible.
+- Planifié sinon.
+
+15.6 Points d'attention
+- Aucune modification ni suppression d'un relevé ou d'un entretien.
+- Le filtre de statut ne concerne que les entretiens.
+- Un entretien peut être marqué effectué sans contrôle préalable.
+
+--------------------------------------------------------------------------------
+16. DOCUMENTS ET CONTRATS
+--------------------------------------------------------------------------------
+Page : /app/documents
+
+16.1 Liste des documents
+Cartes :
+- Documents ;
+- Valides ;
+- Bientôt expirés ;
+- Expirés.
+
+Recherche : "Rechercher un document, une référence...".
+Filtres :
+- type : Tous les types, Permis de conduire, Carte rose, Assurance, Contrôle
+  technique, Autorisation de transport, Contrat, Reçu, Facture, Autre document ;
+- statut : Tous les statuts, Valides, Bientôt expirés, Expirés.
+
+Colonnes :
+- Document : titre et référence ;
+- Type ;
+- Propriétaire : véhicule ou chauffeur ;
+- Délivré le ;
+- Expire le ;
+- Statut ;
+- Actions.
+
+16.2 Ajouter un document
+Bouton "Nouveau document" si documents.manage.
+Champs :
+- Type ;
+- Titre obligatoire ;
+- Référence ;
+- Chauffeur ;
+- Véhicule ;
+- Délivré le ;
+- Expire le ;
+- Fichier par URL ;
+- Notes.
+
+Validation : au moins un chauffeur ou un véhicule doit être rattaché.
+
+16.3 Statut d'un document
+- Valide si aucune date d'expiration ;
+- Expiré si la date est passée ;
+- Bientôt expiré si l'expiration est dans 30 jours ou moins ;
+- Valide sinon.
+
+16.4 Supprimer un document
+Action réservée au Propriétaire. Confirmation puis suppression définitive,
+audit "Suppression document".
+
+16.5 Exporter
+CSV :
+Titre, Type, Référence, Propriétaire, Délivré le, Expire le, Statut.
+
+16.6 Points d'attention
+- Aucune modification d'un document existant.
+- Le fichier est une URL externe, pas un upload.
+- Si un chauffeur et un véhicule sont renseignés, le propriétaire affiché est le
+  véhicule.
+
+--------------------------------------------------------------------------------
+17. SUIVI GPS
+--------------------------------------------------------------------------------
+Page : /app/gps
+
+17.1 Principe du GPS V1
+Le suivi GPS V1 utilise le navigateur du téléphone du chauffeur.
+Ce n'est pas encore un boîtier GPS physique.
+La position est liée au véhicule affecté au chauffeur.
+
+Chaîne de fonctionnement :
+Téléphone du chauffeur -> géolocalisation du navigateur -> enregistrement local
+-> synchronisation Forge -> carte live et rapports.
+
+17.2 Prérequis côté chauffeur
+Le partage GPS n'apparaît que si :
+- l'utilisateur a le rôle Chauffeur ;
+- son compte est relié à une fiche chauffeur ;
+- le chauffeur a une affectation active avec un véhicule ;
+- son rôle possède l'action gps.share.
+
+17.3 Activer le partage
+1. Le chauffeur se connecte sur son téléphone.
+2. Il ouvre "Mon espace" (/app/mon-espace).
+3. Il clique sur "Partager ma position".
+4. Il accepte la demande de localisation du navigateur.
+5. Il garde la page ouverte pendant le trajet.
+6. Il clique sur "Arrêter le partage" à la fin.
+
+La carte "Partage GPS" affiche :
+- le statut : En ligne, Récent, Hors ligne ou Jamais suivi ;
+- "Dernière remontée" ;
+- "Position actuelle" ;
+- "Précision".
+
+17.4 Fréquence d'envoi et historique
+- Une position est envoyée au maximum toutes les 60 secondes.
+- Si la dernière position a moins de 10 minutes et que le véhicule a bougé de
+  moins de 300 mètres, la dernière ligne est mise à jour.
+- Sinon, une nouvelle ligne d'historique est créée.
+- L'historique est limité à 1 200 positions par véhicule et 8 000 au total.
+- Les positions les plus anciennes sont supprimées automatiquement.
+
+17.5 Statuts GPS
+- En ligne : dernière position il y a moins de 5 minutes.
+- Récent : dernière position il y a moins de 30 minutes.
+- Hors ligne : dernière position il y a plus de 30 minutes.
+- Jamais suivi : aucune position.
+
+17.6 Carte live côté gestion
+Page "Suivi GPS", bouton "Exporter les rapports".
+Cartes :
+- Véhicules suivis ;
+- En ligne ;
+- Positions enregistrées ;
+- Dernière remontée.
+
+Onglets :
+- Carte live ;
+- Rapports GPS.
+
+La carte utilise Leaflet et OpenStreetMap. Le centre par défaut est Kolwezi.
+Marqueur vert : en ligne. Marqueur rouge : hors ligne.
+La liste "Dernières positions" affiche véhicule, chauffeur, plaque, statut, heure
+et vitesse. Cliquer sur un véhicule recentre la carte.
+
+17.7 Rapports GPS
+Filtres :
+- Véhicule ;
+- Du ;
+- Au ;
+- bouton "Aujourd'hui".
+
+Indicateurs :
+- Distance parcourue : estimation par formule de Haversine ;
+- Vitesse maximale ;
+- Durée suivie ;
+- Positions.
+
+Tableau groupé par véhicule et par jour :
+Véhicule, Jour, Positions, Distance, Vitesse max, Vitesse moyenne, Premier point,
+Dernier point.
+
+Export CSV : fichier gps-{du}-{au}.csv.
+
+17.8 Rendre le GPS opérationnel
+1. Vérifier que la table gps_positions existe dans Forge (elle est normalement
+   créée par le script SQL).
+2. Vérifier les variables Forge dans .env.local, puis redémarrer le serveur.
+3. Créer un chauffeur.
+4. Créer un véhicule.
+5. Créer une affectation active entre le chauffeur et le véhicule.
+6. Créer un utilisateur Chauffeur relié à ce chauffeur.
+7. Se connecter sur un téléphone avec ce compte.
+8. Activer le partage GPS.
+9. Contrôler la position sur /app/gps côté gestionnaire.
+10. Vérifier les rapports et l'export CSV.
+
+17.9 Conditions techniques
+- La géolocalisation exige HTTPS en production, ou localhost sur ordinateur.
+- Une adresse locale http://192.168.x.x ne permet généralement pas la
+  géolocalisation sur téléphone.
+- Le suivi s'arrête si la page est fermée ou si le navigateur suspend l'onglet.
+- La précision dépend du téléphone et de l'environnement.
+- Le mode arrière-plan natif n'est pas encore implémenté.
+- Aucun flux pour boîtier GPS physique n'est encore branché.
+
+17.10 Dépannage GPS
+- Aucune carte de partage : vérifier le rôle Chauffeur, le rattachement au
+  chauffeur et l'affectation active.
+- "L'accès à la position a été refusé." : autoriser la localisation dans le
+  navigateur.
+- "Position indisponible." : vérifier le GPS du téléphone.
+- Aucune position côté gestion : vérifier la synchronisation Forge et le statut
+  du partage.
+- Le statut reste Hors ligne : le téléphone n'envoie plus de position, la page
+  est probablement fermée ou en arrière-plan.
+
+--------------------------------------------------------------------------------
+18. NOTIFICATIONS
+--------------------------------------------------------------------------------
+Page : /app/notifications
+
+18.1 Page des notifications
+Cartes :
+- Alertes actives ;
+- Non lues ;
+- Critiques ;
+- Avertissements.
+
+Onglets : Toutes, Paiements, Documents, Pannes, Entretiens, Contrats.
+Chaque alerte affiche :
+- une icône ;
+- un titre ;
+- une catégorie ;
+- un badge Nouveau si non lue ;
+- un message ;
+- une date ;
+- un bouton "Marquer lu" ;
+- un lien "Ouvrir".
+
+18.2 Origine des alertes
+- Paiements : échéances en retard, regroupées par chauffeur.
+- Documents : documents expirés ou bientôt expirés.
+- Pannes : pannes non réparées ou non clôturées.
+- Entretiens : entretiens en retard.
+- Contrats : affectations actives se terminant dans 14 jours.
+
+18.3 Marquer comme lu
+Le bouton "Tout marquer comme lu" est visible s'il reste des alertes non lues.
+L'état lu est conservé uniquement en mémoire dans la page : il est perdu au
+rechargement.
+
+18.4 Portée Chauffeur
+Le Chauffeur ne voit que les alertes liées à son dossier et à son véhicule.
+Les liens ouvrent son espace personnel.
+
+18.5 Points d'attention
+- Les alertes sont calculées automatiquement, pas stockées.
+- Il n'y a pas de préférences de notification ni de suppression d'alerte.
+- Le compteur de la cloche peut afficher plus d'alertes que les 5 visibles.
+
+--------------------------------------------------------------------------------
+19. ESPACE CHAUFFEUR
+--------------------------------------------------------------------------------
+Page : /app/mon-espace
+
+19.1 Accès
+L'espace chauffeur est réservé au rôle Chauffeur.
+Si le compte n'est pas relié à une fiche chauffeur :
+"Compte non rattaché" et "Votre compte n'est pas lié à une fiche chauffeur.
+Contactez le gestionnaire de l'agence.".
+
+19.2 Contenu
+La page affiche :
+- "Ma dette" ;
+- "Taux de paiement" ;
+- "Versé ce mois" ;
+- "Avances en cours".
+
+Bloc "Mon véhicule et mes conditions" :
+- véhicule ;
+- contrat ;
+- montant attendu ;
+- fréquence ;
+- heure limite ;
+- immatriculation ;
+- début et fin du contrat ;
+- jours travaillés et de repos ;
+- conditions en cas de panne et d'absence.
+
+Bloc "Ma fiche" :
+- nom ;
+- code ;
+- téléphone ;
+- permis ;
+- expiration du permis ;
+- nombre d'échéances impayées.
+
+19.3 Mes échéances
+Les 10 échéances les plus récentes :
+Période, Échéance, Attendu, Reste, Statut.
+
+19.4 Mes versements
+Les 10 derniers versements :
+Reçu, Date, Montant, bouton d'impression du reçu.
+
+19.5 Mes avances
+Si le chauffeur a des avances :
+Référence, Date, Motif, Montant, Solde.
+
+19.6 Signaler une panne
+Bouton "Signaler une panne" si le chauffeur a un véhicule affecté.
+Le formulaire est limité au véhicule affecté.
+
+19.7 Partage GPS
+Voir la section 17. Le chauffeur peut activer ou arrêter le partage GPS.
+
+19.8 Points d'attention
+- Le chauffeur ne peut pas modifier ses conditions ni encaisser un versement.
+- Les listes sont limitées aux 10 éléments les plus récents.
+- Le taux de paiement est global, pas limité au mois.
+
+--------------------------------------------------------------------------------
+20. UTILISATEURS
+--------------------------------------------------------------------------------
+Page : /app/utilisateurs
+
+20.1 Liste des utilisateurs
+Page réservée au Propriétaire.
+Cartes :
+- Utilisateurs ;
+- Actifs ;
+- Propriétaires ;
+- Comptes chauffeurs.
+
+Recherche : "Rechercher par nom, email ou rôle...".
+Filtre : Tous les rôles, Propriétaire, Gestionnaire, Chauffeur.
+
+Colonnes :
+- Utilisateur : initiales, nom, indication "Vous" ou "Compte" ;
+- Email ;
+- Rôle ;
+- Chauffeur lié ;
+- Statut ;
+- Actions.
+
+20.2 Créer un utilisateur
+Bouton "Nouvel utilisateur".
+Champs :
+- Nom complet obligatoire ;
+- Email obligatoire et valide ;
+- Rôle : Propriétaire, Gestionnaire, Chauffeur ;
+- Statut : Actif ou Inactif ;
+- Chauffeur rattaché, obligatoire si le rôle est Chauffeur ;
+- Mot de passe obligatoire à la création.
+
+Validations :
+- nom obligatoire ;
+- email obligatoire, valide et unique ;
+- chauffeur obligatoire pour un compte Chauffeur ;
+- mot de passe d'au moins 4 caractères.
+
+20.3 Modifier un utilisateur
+Le formulaire permet de changer le nom, l'email, le rôle, le statut et le
+rattachement chauffeur.
+Le mot de passe n'est remplacé que si un nouveau mot de passe est saisi.
+Si le rôle n'est plus Chauffeur, le lien chauffeur est supprimé.
+
+20.4 Désactiver, activer, supprimer
+- "Désactiver" ou "Activer" change le statut du compte.
+- "Supprimer" supprime définitivement le compte.
+- Impossible de désactiver ou supprimer son propre compte.
+- Il doit rester au moins un Propriétaire actif.
+- Un compte inactif ne peut pas se connecter.
+
+20.5 Points d'attention
+- Un changement de rôle peut retirer les droits d'administration à un compte.
+- Aucune information de dernière connexion n'est affichée.
+- Le mot de passe est saisi par l'administrateur ; évitez les mots de passe
+  partagés ou trop simples.
+
+--------------------------------------------------------------------------------
+21. PARAMETRES, SAUVEGARDES ET JOURNAL D'AUDIT
+--------------------------------------------------------------------------------
+Page : /app/parametres
+
+21.1 Onglet Agence
+Champs :
+- Nom commercial obligatoire ;
+- Raison sociale ;
+- Adresse ;
+- Téléphone ;
+- Email ;
+- Devise obligatoire ;
+- Fuseau horaire ;
+- Préfixe des reçus ;
+- Montant journalier par défaut ;
+- Fréquence par défaut.
+
+Le préfixe des reçus est mis en majuscules.
+Le bouton "Enregistrer les paramètres" met à jour l'agence et journalise
+"Modification paramètres".
+
+21.2 Exporter la base
+Bouton "Télécharger la sauvegarde".
+Fichier : root-taxikz-backup-AAAA-MM-JJ.json.
+La sauvegarde contient les données métier, les utilisateurs, les paramètres et
+le journal d'audit.
+Elle n'est pas chiffrée : à conserver dans un endroit sûr.
+
+21.3 Restaurer une sauvegarde
+Bouton "Choisir un fichier JSON".
+Le fichier doit :
+- être un JSON valide de Root-Taxikz ;
+- contenir une version numérique et les collections principales ;
+- utiliser des identifiants UUID compatibles Forge.
+
+Les anciennes sauvegardes avec des identifiants non UUID sont refusées :
+"Cette sauvegarde utilise d'anciens identifiants. Elle est incompatible avec la
+base Forge (UUID).".
+En cas de succès, les données actuelles sont remplacées dans Forge.
+
+21.4 Réinitialiser la base
+Action irréversible.
+Texte : "Cette action efface toutes les données métier. Les comptes utilisateurs
+et les paramètres de l'agence sont conservés. Elle est irréversible : exportez
+d'abord une sauvegarde.".
+Confirmation par saisie exacte de RESTAURER.
+Effets :
+- vide les données métier ;
+- conserve l'agence et les comptes ;
+- efface le lien chauffeur de tous les comptes utilisateurs ;
+- nécessite de rattacher à nouveau les comptes Chauffeur.
+
+21.5 Journal d'audit
+Le tableau affiche les 200 entrées les plus récentes :
+Date, Utilisateur, Action, Entité, Ancienne valeur, Nouvelle valeur, Motif.
+Utilisateur inconnu : "Système".
+Valeurs vides : "—".
+
+21.6 Points d'attention
+- L'import remplace tout, y compris les utilisateurs et l'agence.
+- La réinitialisation conserve l'agence et les utilisateurs mais casse le lien
+  chauffeur.
+- Aucune sauvegarde automatique ou planifiée.
+- Le journal d'audit est généré côté application.
+
+--------------------------------------------------------------------------------
+22. RAPPORTS
+--------------------------------------------------------------------------------
+Page : /app/rapports
+
+22.1 Sélection de la période
+Champs "Du" et "Au".
+Par défaut : premier jour du mois courant et aujourd'hui.
+Si la date de début est après la date de fin :
+"La date de début doit précéder la date de fin.".
+
+22.2 Indicateurs
+- Recettes : versements de la période ;
+- Dépenses : dépenses de la période ;
+- Résultat net : recettes moins dépenses ;
+- Dette actuelle : toutes les échéances échues, indépendamment de la période.
+
+22.3 Onglet Synthèse
+Affiche :
+- dépenses par catégorie, triées par montant ;
+- période analysée ;
+- panier moyen par versement ;
+- dépense moyenne ;
+- nombre de chauffeurs ayant payé ;
+- nombre de véhicules mouvementés ;
+- marge nette.
+
+22.4 Onglet Chauffeurs
+Tableau :
+Chauffeur, Code, Versements, Total encaissé, Taux global.
+Seuls les chauffeurs ayant au moins un versement sur la période apparaissent.
+Le taux global porte sur toutes les échéances, pas sur la période.
+
+22.5 Onglet Véhicules
+Tableau :
+Véhicule, Immatriculation, Recettes, Dépenses, Résultat.
+Les dépenses sans véhicule ne figurent pas dans ce tableau mais restent dans le
+total général.
+
+22.6 Export et impression
+- "Imprimer" lance l'impression de la page.
+- "Exporter" génère un CSV de synthèse :
+  Recettes, Dépenses, Résultat net, Dette totale, Nombre de versements, Période.
+- L'export ne contient pas les détails par chauffeur, véhicule ou catégorie.
+
+22.7 Points d'attention
+- La période filtre les versements et les dépenses uniquement.
+- La dette, les taux et les cartes du bas restent globaux.
+- Le résultat net ne tient pas compte des avances ni des mouvements manuels.
+
+--------------------------------------------------------------------------------
+23. DEPANNAGE ET LIMITES CONNUES
+--------------------------------------------------------------------------------
+Page : /app
+
+23.1 La connexion échoue
+- Vérifier la connexion Internet.
+- Vérifier les variables Forge et redémarrer l'application après modification.
+- Vérifier que le compte est Actif.
+- Vérifier que l'email existe dans la table users.
+- Contacter le Propriétaire pour réinitialiser le mot de passe si nécessaire.
+
+23.2 "Accès restreint" ou "Module non autorisé"
+Le rôle n'a pas accès au module. Utiliser un compte autorisé ou demander au
+Propriétaire de changer le rôle.
+
+23.3 Les données ne se mettent pas à jour
+- Vérifier le bandeau de synchronisation.
+- En cas de "Synchronisation Forge impossible.", noter le message et réessayer.
+- Recharger la page : les données sont rechargées depuis Forge.
+- Vérifier que la clé API Forge est valide.
+
+23.4 Le GPS ne s'affiche pas
+- Vérifier le rôle Chauffeur.
+- Vérifier le rattachement du compte à un chauffeur.
+- Vérifier qu'une affectation active existe.
+- Vérifier que le partage a été activé et que la page est restée ouverte.
+- Vérifier HTTPS.
+- Vérifier l'autorisation de localisation du navigateur.
+
+23.5 Le GPS reste Hors ligne
+Le téléphone n'envoie plus de position. Causes possibles : page fermée, onglet
+suspendu, GPS désactivé, perte de réseau, partage arrêté.
+
+23.6 Impossible de supprimer un véhicule
+Le véhicule possède un historique. Le passer en Vendu ou Immobilisé au lieu de
+le supprimer.
+
+23.7 Les échéances ne changent pas après modification d'une affectation
+Les échéances existantes ne sont pas recalculées. Utiliser "Générer les échéances"
+pour créer les manquantes, ou annuler les échéances erronées si autorisé.
+
+23.8 Une échéance partiellement payée est en retard
+C'est le comportement normal : une échéance échue partiellement payée est classée
+En retard, pas Partiel.
+
+23.9 Un versement ne peut pas être modifié
+Aucune modification ni annulation de versement n'est proposée dans l'interface.
+Utiliser les procédures internes de l'agence.
+
+23.10 La restauration de sauvegarde est refusée
+- Le fichier n'est pas un JSON Root-Taxikz valide.
+- Le fichier utilise d'anciens identifiants non UUID.
+- Utiliser une sauvegarde récente compatible Forge.
+
+23.11 La réinitialisation a cassé les comptes Chauffeur
+La réinitialisation efface le lien chauffeur des comptes. Rouvrir chaque compte
+Chauffeur dans Utilisateurs et le rattacher à sa fiche.
+
+23.12 Mot de passe oublié
+Un Propriétaire peut modifier le mot de passe d'un utilisateur depuis la fiche
+Utilisateurs. Le compte initial admin/admin doit être changé après la première
+connexion.
+
+23.13 Limites générales
+- Suivi GPS smartphone uniquement, pas de boîtier.
+- Pas de suivi GPS en arrière-plan.
+- Pas de paiement en ligne.
+- Pas de notification push.
+- Pas de sauvegarde automatique.
+- Pas de gestion multi-agences.
+- Pas de gestion de fichiers jointe ; les justificatifs sont des URL.
+- Les permissions et l'audit sont appliqués côté application.
+
+--------------------------------------------------------------------------------
+24. QUESTIONS FREQUENTES ET GLOSSAIRE
+--------------------------------------------------------------------------------
+Page : /app
+
+24.1 Questions fréquentes
+Q : Quelle est la différence entre une affectation et une échéance ?
+R : L'affectation est le contrat entre un chauffeur et un véhicule. Les échéances
+sont les paiements attendus à chaque période du contrat.
+
+Q : Quelle est la différence entre dette et échéance future ?
+R : La dette ne compte que les échéances dont la date est arrivée. Les échéances
+futures ne sont pas encore considérées comme des dettes.
+
+Q : Pourquoi un versement partiel est-il en retard ?
+R : Le statut En retard est prioritaire sur Partiel lorsque la date d'échéance est
+passée.
+
+Q : Pourquoi les échéances ne sont pas mises à jour après changement de montant ?
+R : Les échéances déjà générées conservent leurs valeurs. Il faut générer les
+manquantes ou les annuler si nécessaire.
+
+Q : Pourquoi le GPS ne fonctionne-t-il pas sur mon téléphone en réseau local ?
+R : La géolocalisation exige HTTPS ou localhost. Une adresse IP locale en HTTP est
+généralement bloquée.
+
+Q : Le partage GPS fonctionne-t-il en arrière-plan ?
+R : Non, en V1 il faut garder la page ouverte.
+
+Q : Puis-je supprimer un chauffeur ?
+R : Non, il n'y a pas de suppression de chauffeur. On le désactive.
+
+Q : Puis-je supprimer un véhicule avec de l'historique ?
+R : Non. Il faut le passer en Vendu ou Immobilisé.
+
+Q : Où voir les reçus ?
+R : Dans Versements, sur chaque ligne ; dans l'espace chauffeur ; après un
+versement, le dernier reçu peut être imprimé.
+
+Q : Qui peut restaurer une sauvegarde ?
+R : Seul le Propriétaire via Paramètres > Sauvegardes.
+
+Q : Que se passe-t-il si je réinitialise la base ?
+R : Les données métier sont effacées, l'agence et les comptes sont conservés, mais
+les comptes Chauffeur perdent leur rattachement.
+
+24.2 Glossaire
+Affectation : contrat qui relie un chauffeur à un véhicule et définit les
+conditions de versement.
+
+Échéance : paiement attendu pour une période donnée.
+
+Versement : paiement réellement encaissé sur une échéance.
+
+Dette : somme des restes dus des échéances échues non annulées.
+
+Paiement partiel : échéance dont une partie seulement a été payée.
+
+Échéance annulée : échéance neutralisée qui ne compte plus dans la dette.
+
+Avance : somme versée à un chauffeur et à récupérer.
+
+Remboursement : somme reversée par le chauffeur pour réduire une avance.
+
+Panne : incident déclaré sur un véhicule.
+
+Réparation : intervention enregistrée pour une panne.
+
+Entretien : tâche planifiée de maintenance préventive.
+
+Relevé kilométrique : mise à jour du compteur d'un véhicule.
+
+Audit : journal des opérations effectuées dans l'application.
+
+GPS : position envoyée par le téléphone du chauffeur.
+
+Synchronisation : envoi des modifications locales vers Forge Console.
+
+Forge Console : base PostgreSQL distante et service d'authentification.
+
+24.3 Conseils d'utilisation
+- Toujours exporter une sauvegarde avant une opération importante.
+- Créer les données dans l'ordre : chauffeur, véhicule, affectation, utilisateur
+  Chauffeur.
+- Vérifier les dates d'échéance avant de générer les échéances.
+- Contrôler le bandeau de synchronisation après une modification importante.
+- Utiliser des mots de passe différents et ne pas partager les comptes.
+- Garder la page GPS ouverte pendant les trajets.
+
+--------------------------------------------------------------------------------
+25. MISE EN SERVICE PAS A PAS
+--------------------------------------------------------------------------------
+Page : /app
+
+25.1 Configurer Forge
+1. Créer le projet Forge.
+2. Importer le script sql/forge_root_taxikz.sql dans Schema > Import SQL.
+3. Configurer l'authentification Forge :
+   - table users ;
+   - identifiant email ;
+   - mot de passe password_hash ;
+   - masquer password_hash comme colonne cachée.
+4. Renseigner .env.local :
+   - VITE_FORGE_API_URL ;
+   - VITE_FORGE_PROJECT_KEY ;
+   - VITE_FORGE_API_KEY.
+5. Redémarrer le serveur après modification du fichier .env.local.
+
+25.2 Créer les données de base
+1. Se connecter avec le compte initial.
+2. Changer le mot de passe admin.
+3. Créer un chauffeur.
+4. Créer un véhicule.
+5. Créer une affectation active.
+6. Vérifier que les échéances ont été générées.
+7. Créer un utilisateur Chauffeur et le rattacher au chauffeur.
+8. Se connecter avec le compte Chauffeur sur un téléphone.
+
+25.3 Tester les fonctions essentielles
+- Enregistrer un versement et imprimer le reçu.
+- Vérifier la dette et le taux de paiement.
+- Enregistrer une dépense.
+- Créer une avance puis un remboursement.
+- Déclarer une panne, enregistrer une réparation.
+- Ajouter un relevé kilométrique et un entretien.
+- Ajouter un document et vérifier son statut.
+- Activer le partage GPS et vérifier la carte live.
+- Vérifier les rapports et les exports CSV.
+- Tester une sauvegarde JSON.
+- Vérifier le journal d'audit.
+
+25.4 Déploiement
+- Servir l'application en HTTPS pour la géolocalisation.
+- Vérifier que les variables Forge sont présentes dans l'environnement de
+  production.
+- Ne pas exposer les fichiers .env.local dans le dépôt.
+- Prévoir une procédure de sauvegarde régulière.
+
+25.5 Checklist finale
+- Connexion Propriétaire OK.
+- Connexion Gestionnaire OK.
+- Connexion Chauffeur OK.
+- Modules visibles conformes aux rôles.
+- Versement et reçu OK.
+- GPS smartphone OK en HTTPS.
+- Sauvegarde JSON OK.
+- Synchronisation Forge sans erreur.
+- Mot de passe admin changé.
+- password_hash masqué côté Forge.
+
+================================================================================
+FIN DU GUIDE
+================================================================================
