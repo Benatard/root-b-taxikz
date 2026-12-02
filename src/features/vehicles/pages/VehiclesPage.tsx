@@ -90,7 +90,8 @@ export default function VehiclesPage() {
       db.documents.some((document) => document.vehicleId === vehicle.id) ||
       db.mileageLogs.some((log) => log.vehicleId === vehicle.id) ||
       db.maintenance.some((task) => task.vehicleId === vehicle.id) ||
-      db.breakdowns.some((breakdown) => breakdown.vehicleId === vehicle.id)
+      db.breakdowns.some((breakdown) => breakdown.vehicleId === vehicle.id) ||
+      db.gpsPositions.some((position) => position.vehicleId === vehicle.id)
 
     if (hasRelations) {
       notify(

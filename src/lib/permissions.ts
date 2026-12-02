@@ -4,6 +4,7 @@ export type ModuleKey =
   | 'dashboard'
   | 'drivers'
   | 'vehicles'
+  | 'gps'
   | 'assignments'
   | 'payments'
   | 'debts'
@@ -23,6 +24,7 @@ export type ModuleKey =
 export type ActionKey =
   | 'drivers.manage'
   | 'vehicles.manage'
+  | 'gps.share'
   | 'assignments.manage'
   | 'payments.record'
   | 'payments.cancel'
@@ -56,6 +58,10 @@ export const moduleInfo: Record<ModuleKey, ModuleInfo> = {
   vehicles: {
     label: 'Véhicules',
     description: 'Parc automobile, documents et état des véhicules.',
+  },
+  gps: {
+    label: 'Suivi GPS',
+    description: 'Carte live, dernières positions et rapports de trajets des véhicules.',
   },
   assignments: {
     label: 'Affectations',
@@ -130,6 +136,7 @@ const OWNER_MODULES: ModuleKey[] = [
   'dashboard',
   'drivers',
   'vehicles',
+  'gps',
   'assignments',
   'payments',
   'debts',
@@ -149,6 +156,7 @@ const OWNER_MODULES: ModuleKey[] = [
 const OWNER_ACTIONS: ActionKey[] = [
   'drivers.manage',
   'vehicles.manage',
+  'gps.share',
   'assignments.manage',
   'payments.record',
   'payments.cancel',
@@ -182,6 +190,7 @@ export const roleConfig: Record<UserRole, RoleConfig> = {
       'dashboard',
       'drivers',
       'vehicles',
+      'gps',
       'assignments',
       'payments',
       'debts',
@@ -208,7 +217,7 @@ export const roleConfig: Record<UserRole, RoleConfig> = {
     description:
       'Espace personnel : véhicule affecté, conditions, versements, dettes et reçus.',
     modules: ['driverSpace', 'notifications', 'account'],
-    actions: ['breakdown.report'],
+    actions: ['breakdown.report', 'gps.share'],
   },
 }
 

@@ -13,6 +13,8 @@ import type {
   Driver,
   Due,
   Expense,
+  GpsPosition,
+  GpsSource,
   MaintenanceTask,
   MileageLog,
   Payment,
@@ -47,9 +49,14 @@ function asOptionalId(value: unknown): string | undefined {
   return text || undefined
 }
 
-// Forge exposes its own row id (used by PATCH/DELETE) separately from the
-// business UUID stored in the table's id column. Keep both in sync.
+// Forge generates the physical row id used by PATCH/DELETE. The app starts with
+// local UUIDs and records the local -> Forge id mapping after each create.
 const forgeIds = new Map<string, string>()
+const idRemap = new Map<string, string>()
+
+export function clearIdRemap(): void {
+  idRemap.clear()
+}
 
 function idKey(table: string, businessId: string): string {
   return `${table}:${businessId}`
@@ -76,6 +83,9 @@ function forgeIdFor(table: string, businessId: string): string | undefined {
 }
 
 async function resolveForgeId(table: string, businessId: string): Promise<string | undefined> {
+  const remapped = idRemap.get(businessId)
+  if (remapped) return remapped
+
   const cached = forgeIdFor(table, businessId)
   if (cached) return cached
 
@@ -83,9 +93,56 @@ async function resolveForgeId(table: string, businessId: string): Promise<string
   return forgeIdFor(table, businessId)
 }
 
+function remapReferences<T>(item: T): T {
+  const copy = { ...(item as Row) }
+  for (const [key, value] of Object.entries(copy)) {
+    if (key === 'id' || typeof value !== 'string') continue
+    const mapped = idRemap.get(value)
+    if (mapped) copy[key] = mapped
+  }
+  return copy as T
+}
+
+function remapIds<T extends { id: string }>(items: T[]): T[] {
+  return items.map((item) => {
+    const copy = remapReferences(item)
+    copy.id = idRemap.get(item.id) ?? item.id
+    return copy
+  })
+}
+
+export function remapDatabaseIds(db: Database): Database {
+  return {
+    ...db,
+    users: remapIds(db.users),
+    drivers: remapIds(db.drivers),
+    vehicles: remapIds(db.vehicles),
+    assignments: remapIds(db.assignments),
+    dues: remapIds(db.dues),
+    payments: remapIds(db.payments),
+    expenses: remapIds(db.expenses),
+    advances: remapIds(db.advances),
+    advanceRepayments: remapIds(db.advanceRepayments),
+    breakdowns: remapIds(db.breakdowns),
+    repairs: remapIds(db.repairs),
+    mileageLogs: remapIds(db.mileageLogs),
+    maintenance: remapIds(db.maintenance),
+    documents: remapIds(db.documents),
+    treasuryEntries: remapIds(db.treasuryEntries),
+    cashSessions: remapIds(db.cashSessions),
+    audit: remapIds(db.audit),
+    gpsPositions: remapIds(db.gpsPositions),
+  }
+}
+
 async function createRecord(table: string, businessId: string, row: Row): Promise<void> {
+  const payload: Row = { ...row }
+  delete payload.id
+  if (table === 'company_settings') payload.business_id = businessId
   try {
-    const created = await forgeRepository.create<Row>(table, { ...row, id: businessId })
+    const created = await forgeRepository.create<Row>(table, payload)
+    const forgeId = asText(created.__forgeId).trim()
+    if (forgeId && forgeId !== businessId) idRemap.set(businessId, forgeId)
     rememberRow(table, created)
   } catch (error) {
     let existing: string | undefined
@@ -95,7 +152,8 @@ async function createRecord(table: string, businessId: string, row: Row): Promis
       throw error
     }
     if (!existing) throw error
-    await forgeRepository.update(table, existing, row)
+    idRemap.set(businessId, existing)
+    await forgeRepository.update(table, existing, payload)
   }
 }
 
@@ -778,6 +836,39 @@ function toAuditRow(entry: AuditEntry): Row {
   }
 }
 
+function asGpsSource(value: unknown): GpsSource {
+  return asText(value) === 'device' ? 'device' : 'smartphone'
+}
+
+function fromGpsPositionRow(row: Row): GpsPosition {
+  return {
+    id: asText(row.id),
+    vehicleId: asText(row.vehicle_id),
+    driverId: asText(row.driver_id),
+    latitude: asNumber(row.latitude),
+    longitude: asNumber(row.longitude),
+    accuracy: asNumber(row.accuracy),
+    speed: asNumber(row.speed),
+    heading: asNumber(row.heading),
+    recordedAt: asText(row.recorded_at),
+    source: asGpsSource(row.source),
+  }
+}
+
+function toGpsPositionRow(position: GpsPosition): Row {
+  return {
+    vehicle_id: position.vehicleId,
+    driver_id: position.driverId || null,
+    latitude: position.latitude,
+    longitude: position.longitude,
+    accuracy: position.accuracy,
+    speed: position.speed,
+    heading: position.heading,
+    recorded_at: position.recordedAt,
+    source: position.source,
+  }
+}
+
 export async function updateUserPassword(userId: string, password: string): Promise<void> {
   const forgeId = await resolveForgeId('users', userId)
   if (!forgeId) throw new Error('Utilisateur introuvable dans Forge Console.')
@@ -804,6 +895,7 @@ export async function loadRemoteDatabase(): Promise<Database> {
     treasuryRows,
     cashRows,
     auditRows,
+    gpsRows,
   ] = await Promise.all([
     forgeRepository.listAll('company_settings'),
     forgeRepository.listAll('users'),
@@ -823,6 +915,7 @@ export async function loadRemoteDatabase(): Promise<Database> {
     forgeRepository.listAll('treasury_entries'),
     forgeRepository.listAll('cash_sessions'),
     forgeRepository.listAll('audit_entries'),
+    forgeRepository.listAll('gps_positions'),
   ])
 
   clearForgeIds()
@@ -844,6 +937,7 @@ export async function loadRemoteDatabase(): Promise<Database> {
   rememberRows('treasury_entries', treasuryRows)
   rememberRows('cash_sessions', cashRows)
   rememberRows('audit_entries', auditRows)
+  rememberRows('gps_positions', gpsRows)
 
   return {
     version: 1,
@@ -865,6 +959,7 @@ export async function loadRemoteDatabase(): Promise<Database> {
     treasuryEntries: treasuryRows.map(fromTreasuryRow),
     cashSessions: cashRows.map(fromCashSessionRow),
     audit: auditRows.map(fromAuditRow),
+    gpsPositions: gpsRows.map(fromGpsPositionRow),
   }
 }
 
@@ -892,12 +987,12 @@ async function upsertTable<T extends EntityRow>(
   for (const item of next) {
     const before = previousById.get(item.id)
     if (!before) {
-      await createRecord(table, item.id, toRow(item))
+      await createRecord(table, item.id, toRow(remapReferences(item)))
       continue
     }
 
     if (JSON.stringify(before) !== JSON.stringify(item)) {
-      await updateRecord(table, item.id, toRow(item))
+      await updateRecord(table, item.id, toRow(remapReferences(item)))
     }
   }
 }
@@ -910,7 +1005,11 @@ async function syncUsers(previous: User[], next: User[]): Promise<void> {
   for (const user of next) {
     const before = previousById.get(user.id)
     if (!before) {
-      await createRecord('users', user.id, toUserRow(user, hashPassword(user.password)))
+      await createRecord(
+        'users',
+        user.id,
+        toUserRow(remapReferences(user), hashPassword(user.password)),
+      )
       continue
     }
 
@@ -919,55 +1018,64 @@ async function syncUsers(previous: User[], next: User[]): Promise<void> {
     await updateRecord(
       'users',
       user.id,
-      toUserRow(user, passwordChanged ? hashPassword(user.password) : undefined),
+      toUserRow(
+        remapReferences(user),
+        passwordChanged ? hashPassword(user.password) : undefined,
+      ),
     )
   }
 }
 
-export async function syncDatabase(previous: Database, next: Database): Promise<void> {
-  if (JSON.stringify(previous.company) !== JSON.stringify(next.company)) {
-    await updateRecord('company_settings', 'main', toCompanyRow(next.company))
+export async function syncDatabase(previous: Database, next: Database): Promise<Database> {
+  const working = remapDatabaseIds(next)
+
+  if (JSON.stringify(previous.company) !== JSON.stringify(working.company)) {
+    await updateRecord('company_settings', 'main', toCompanyRow(working.company))
   }
 
-  await removeMissing('audit_entries', previous.audit, next.audit)
-  await removeMissing('cash_sessions', previous.cashSessions, next.cashSessions)
-  await removeMissing('treasury_entries', previous.treasuryEntries, next.treasuryEntries)
-  await removeMissing('documents', previous.documents, next.documents)
-  await removeMissing('maintenance_tasks', previous.maintenance, next.maintenance)
-  await removeMissing('mileage_logs', previous.mileageLogs, next.mileageLogs)
-  await removeMissing('repairs', previous.repairs, next.repairs)
-  await removeMissing('breakdowns', previous.breakdowns, next.breakdowns)
-  await removeMissing('advance_repayments', previous.advanceRepayments, next.advanceRepayments)
-  await removeMissing('advances', previous.advances, next.advances)
-  await removeMissing('expenses', previous.expenses, next.expenses)
-  await removeMissing('payments', previous.payments, next.payments)
-  await removeMissing('dues', previous.dues, next.dues)
-  await removeMissing('assignments', previous.assignments, next.assignments)
-  await removeMissing('vehicles', previous.vehicles, next.vehicles)
-  await removeMissing('drivers', previous.drivers, next.drivers)
+  await removeMissing('gps_positions', previous.gpsPositions, working.gpsPositions)
+  await removeMissing('audit_entries', previous.audit, working.audit)
+  await removeMissing('cash_sessions', previous.cashSessions, working.cashSessions)
+  await removeMissing('treasury_entries', previous.treasuryEntries, working.treasuryEntries)
+  await removeMissing('documents', previous.documents, working.documents)
+  await removeMissing('maintenance_tasks', previous.maintenance, working.maintenance)
+  await removeMissing('mileage_logs', previous.mileageLogs, working.mileageLogs)
+  await removeMissing('repairs', previous.repairs, working.repairs)
+  await removeMissing('breakdowns', previous.breakdowns, working.breakdowns)
+  await removeMissing('advance_repayments', previous.advanceRepayments, working.advanceRepayments)
+  await removeMissing('advances', previous.advances, working.advances)
+  await removeMissing('expenses', previous.expenses, working.expenses)
+  await removeMissing('payments', previous.payments, working.payments)
+  await removeMissing('dues', previous.dues, working.dues)
+  await removeMissing('assignments', previous.assignments, working.assignments)
+  await removeMissing('vehicles', previous.vehicles, working.vehicles)
+  await removeMissing('drivers', previous.drivers, working.drivers)
 
-  await upsertTable('drivers', previous.drivers, next.drivers, toDriverRow)
-  await upsertTable('vehicles', previous.vehicles, next.vehicles, toVehicleRow)
-  await syncUsers(previous.users, next.users)
-  await upsertTable('assignments', previous.assignments, next.assignments, toAssignmentRow)
-  await upsertTable('dues', previous.dues, next.dues, toDueRow)
-  await upsertTable('payments', previous.payments, next.payments, toPaymentRow)
-  await upsertTable('expenses', previous.expenses, next.expenses, toExpenseRow)
-  await upsertTable('advances', previous.advances, next.advances, toAdvanceRow)
+  await upsertTable('drivers', previous.drivers, working.drivers, toDriverRow)
+  await upsertTable('vehicles', previous.vehicles, working.vehicles, toVehicleRow)
+  await syncUsers(previous.users, working.users)
+  await upsertTable('gps_positions', previous.gpsPositions, working.gpsPositions, toGpsPositionRow)
+  await upsertTable('assignments', previous.assignments, working.assignments, toAssignmentRow)
+  await upsertTable('dues', previous.dues, working.dues, toDueRow)
+  await upsertTable('payments', previous.payments, working.payments, toPaymentRow)
+  await upsertTable('expenses', previous.expenses, working.expenses, toExpenseRow)
+  await upsertTable('advances', previous.advances, working.advances, toAdvanceRow)
   await upsertTable(
     'advance_repayments',
     previous.advanceRepayments,
-    next.advanceRepayments,
+    working.advanceRepayments,
     toRepaymentRow,
   )
-  await upsertTable('breakdowns', previous.breakdowns, next.breakdowns, toBreakdownRow)
-  await upsertTable('repairs', previous.repairs, next.repairs, toRepairRow)
-  await upsertTable('mileage_logs', previous.mileageLogs, next.mileageLogs, toMileageRow)
-  await upsertTable('maintenance_tasks', previous.maintenance, next.maintenance, toMaintenanceRow)
-  await upsertTable('documents', previous.documents, next.documents, toDocumentRow)
-  await upsertTable('treasury_entries', previous.treasuryEntries, next.treasuryEntries, toTreasuryRow)
-  await upsertTable('cash_sessions', previous.cashSessions, next.cashSessions, toCashSessionRow)
-  await upsertTable('audit_entries', previous.audit, next.audit, toAuditRow)
+  await upsertTable('breakdowns', previous.breakdowns, working.breakdowns, toBreakdownRow)
+  await upsertTable('repairs', previous.repairs, working.repairs, toRepairRow)
+  await upsertTable('mileage_logs', previous.mileageLogs, working.mileageLogs, toMileageRow)
+  await upsertTable('maintenance_tasks', previous.maintenance, working.maintenance, toMaintenanceRow)
+  await upsertTable('documents', previous.documents, working.documents, toDocumentRow)
+  await upsertTable('treasury_entries', previous.treasuryEntries, working.treasuryEntries, toTreasuryRow)
+  await upsertTable('cash_sessions', previous.cashSessions, working.cashSessions, toCashSessionRow)
+  await upsertTable('audit_entries', previous.audit, working.audit, toAuditRow)
+
+  return remapDatabaseIds(working)
 }
 
 export { createEmptyDatabase, forgeRepository }

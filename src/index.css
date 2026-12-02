@@ -168,8 +168,74 @@
   }
 }
 
+.gps-map-root {
+  width: 100%;
+  min-height: 320px;
+  z-index: 0;
+}
+
+.gps-marker-wrap {
+  background: transparent;
+  border: 0;
+}
+
+.gps-marker {
+  position: relative;
+  display: flex;
+  height: 24px;
+  width: 24px;
+  align-items: center;
+  justify-content: center;
+}
+
+.gps-marker__dot {
+  position: relative;
+  z-index: 2;
+  height: 14px;
+  width: 14px;
+  border: 2px solid #fff;
+  border-radius: 9999px;
+  background: #6b7280;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.gps-marker--online .gps-marker__dot {
+  background: #16a34a;
+}
+
+.gps-marker--offline .gps-marker__dot {
+  background: #dc2626;
+}
+
+.gps-marker__pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: rgba(22, 163, 74, 0.35);
+  animation: gps-pulse 2s ease-out infinite;
+}
+
+.gps-marker--offline .gps-marker__pulse {
+  display: none;
+}
+
+@keyframes gps-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal {
+    animation: none;
+  }
+
+  .gps-marker__pulse {
     animation: none;
   }
 }

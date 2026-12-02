@@ -34,6 +34,7 @@ export function createEmptyDatabase(): Database {
     treasuryEntries: [],
     cashSessions: [],
     audit: [],
+    gpsPositions: [],
   }
 }
 

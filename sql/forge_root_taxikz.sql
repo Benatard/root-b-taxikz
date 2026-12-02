@@ -1,7 +1,8 @@
 -- ============================================================================
 -- ROOT-TAXIKZ - Schema ForgeConsole (PostgreSQL)
 -- Import : Forge Console > Schema > Import SQL
--- Les identifiants sont des UUID generes cote client (crypto.randomUUID).
+-- ForgeConsole genere l'id interne de chaque ligne. L'application cree des
+-- UUID locaux puis les remplace par les ids Forge apres la synchronisation.
 -- Le fichier ne charge aucune donnee metier : seul le compte proprietaire
 -- initial et les parametres de l'agence sont crees.
 --
@@ -15,7 +16,8 @@
 -- 1. PARAMETRES DE L'AGENCE (ligne unique)
 -- ----------------------------------------------------------------------------
 create table if not exists company_settings (
-  id text primary key default 'main',
+  id uuid primary key default gen_random_uuid(),
+  business_id text not null unique default 'main',
   name text not null default 'ROOT TAXI KOLWEZI',
   legal_name text not null default '',
   address text not null default '',
@@ -29,7 +31,7 @@ create table if not exists company_settings (
     check (default_frequency in ('daily', 'weekly', 'monthly', 'custom')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint company_settings_singleton check (id = 'main')
+  constraint company_settings_singleton check (business_id = 'main')
 );
 
 -- ----------------------------------------------------------------------------
@@ -364,7 +366,187 @@ create table if not exists audit_entries (
 );
 
 -- ----------------------------------------------------------------------------
--- 15. INDEX
+-- 15. SUIVI GPS
+-- Positions envoyees par le smartphone du chauffeur (source = smartphone)
+-- ou, plus tard, par un boitier GPS (source = device).
+-- ----------------------------------------------------------------------------
+create table if not exists gps_positions (
+  id uuid primary key default gen_random_uuid(),
+  vehicle_id uuid not null references vehicles(id) on delete cascade,
+  driver_id uuid references drivers(id) on delete set null,
+  latitude numeric(10, 6) not null default 0,
+  longitude numeric(10, 6) not null default 0,
+  accuracy numeric(10, 2) not null default 0,
+  speed numeric(10, 2) not null default 0,
+  heading numeric(10, 2) not null default 0,
+  recorded_at text not null default '',
+  source text not null default 'smartphone'
+    check (source in ('smartphone', 'device'))
+);
+
+-- ----------------------------------------------------------------------------
+-- 16. RELAXATION DES COLONNES OPTIONNELLES
+-- Forge Console considere toute colonne NOT NULL comme obligatoire a la creation,
+-- meme lorsqu'une valeur par defaut existe. On rend donc nullables les champs
+-- optionnels ; les cles metier et les FK obligatoires restent NOT NULL.
+-- ----------------------------------------------------------------------------
+alter table company_settings alter column name drop not null;
+alter table company_settings alter column legal_name drop not null;
+alter table company_settings alter column address drop not null;
+alter table company_settings alter column phone drop not null;
+alter table company_settings alter column email drop not null;
+alter table company_settings alter column currency drop not null;
+alter table company_settings alter column timezone drop not null;
+alter table company_settings alter column receipt_prefix drop not null;
+alter table company_settings alter column default_amount drop not null;
+alter table company_settings alter column default_frequency drop not null;
+alter table company_settings alter column created_at drop not null;
+alter table company_settings alter column updated_at drop not null;
+alter table users alter column role drop not null;
+alter table users alter column statut drop not null;
+alter table users alter column must_change_password drop not null;
+alter table users alter column created_at drop not null;
+alter table users alter column updated_at drop not null;
+alter table drivers alter column first_name drop not null;
+alter table drivers alter column middle_name drop not null;
+alter table drivers alter column last_name drop not null;
+alter table drivers alter column gender drop not null;
+alter table drivers alter column birth_date drop not null;
+alter table drivers alter column phone drop not null;
+alter table drivers alter column address drop not null;
+alter table drivers alter column emergency_contact drop not null;
+alter table drivers alter column license_number drop not null;
+alter table drivers alter column license_category drop not null;
+alter table drivers alter column license_issued_at drop not null;
+alter table drivers alter column license_expires_at drop not null;
+alter table drivers alter column photo drop not null;
+alter table drivers alter column hired_at drop not null;
+alter table drivers alter column status drop not null;
+alter table drivers alter column notes drop not null;
+alter table drivers alter column created_at drop not null;
+alter table vehicles alter column brand drop not null;
+alter table vehicles alter column model drop not null;
+alter table vehicles alter column plate drop not null;
+alter table vehicles alter column color drop not null;
+alter table vehicles alter column year drop not null;
+alter table vehicles alter column chassis_number drop not null;
+alter table vehicles alter column engine_number drop not null;
+alter table vehicles alter column type drop not null;
+alter table vehicles alter column seats drop not null;
+alter table vehicles alter column acquired_at drop not null;
+alter table vehicles alter column purchase_price drop not null;
+alter table vehicles alter column mileage drop not null;
+alter table vehicles alter column photo drop not null;
+alter table vehicles alter column status drop not null;
+alter table vehicles alter column notes drop not null;
+alter table vehicles alter column created_at drop not null;
+alter table assignments alter column start_date drop not null;
+alter table assignments alter column end_date drop not null;
+alter table assignments alter column expected_amount drop not null;
+alter table assignments alter column frequency drop not null;
+alter table assignments alter column custom_period_days drop not null;
+alter table assignments alter column due_time drop not null;
+alter table assignments alter column working_days drop not null;
+alter table assignments alter column rest_days drop not null;
+alter table assignments alter column breakdown_terms drop not null;
+alter table assignments alter column absence_terms drop not null;
+alter table assignments alter column notes drop not null;
+alter table assignments alter column status drop not null;
+alter table assignments alter column condition_history drop not null;
+alter table assignments alter column created_at drop not null;
+alter table dues alter column period_start drop not null;
+alter table dues alter column period_end drop not null;
+alter table dues alter column due_date drop not null;
+alter table dues alter column expected_amount drop not null;
+alter table dues alter column paid_amount drop not null;
+alter table dues alter column status drop not null;
+alter table dues alter column note drop not null;
+alter table payments alter column date drop not null;
+alter table payments alter column period_label drop not null;
+alter table payments alter column expected_amount drop not null;
+alter table payments alter column amount drop not null;
+alter table payments alter column remaining_after drop not null;
+alter table payments alter column method drop not null;
+alter table payments alter column reference drop not null;
+alter table payments alter column note drop not null;
+alter table expenses alter column date drop not null;
+alter table expenses alter column category drop not null;
+alter table expenses alter column amount drop not null;
+alter table expenses alter column description drop not null;
+alter table expenses alter column paid_by drop not null;
+alter table expenses alter column method drop not null;
+alter table expenses alter column receipt_url drop not null;
+alter table expenses alter column notes drop not null;
+alter table advances alter column date drop not null;
+alter table advances alter column amount drop not null;
+alter table advances alter column reason drop not null;
+alter table advances alter column repayment_mode drop not null;
+alter table advances alter column installments drop not null;
+alter table advances alter column repaid_amount drop not null;
+alter table advances alter column status drop not null;
+alter table advances alter column note drop not null;
+alter table advance_repayments alter column date drop not null;
+alter table advance_repayments alter column amount drop not null;
+alter table advance_repayments alter column method drop not null;
+alter table advance_repayments alter column note drop not null;
+alter table breakdowns alter column reported_at drop not null;
+alter table breakdowns alter column description drop not null;
+alter table breakdowns alter column severity drop not null;
+alter table breakdowns alter column photo drop not null;
+alter table breakdowns alter column mileage drop not null;
+alter table breakdowns alter column status drop not null;
+alter table repairs alter column garage drop not null;
+alter table repairs alter column diagnosis drop not null;
+alter table repairs alter column estimated_cost drop not null;
+alter table repairs alter column actual_cost drop not null;
+alter table repairs alter column start_date drop not null;
+alter table repairs alter column end_date drop not null;
+alter table repairs alter column parts drop not null;
+alter table repairs alter column notes drop not null;
+alter table repairs alter column status drop not null;
+alter table mileage_logs alter column date drop not null;
+alter table mileage_logs alter column mileage drop not null;
+alter table mileage_logs alter column note drop not null;
+alter table maintenance_tasks alter column type drop not null;
+alter table maintenance_tasks alter column title drop not null;
+alter table maintenance_tasks alter column due_mileage drop not null;
+alter table maintenance_tasks alter column due_date drop not null;
+alter table maintenance_tasks alter column done_at drop not null;
+alter table maintenance_tasks alter column status drop not null;
+alter table maintenance_tasks alter column notes drop not null;
+alter table documents alter column type drop not null;
+alter table documents alter column title drop not null;
+alter table documents alter column reference drop not null;
+alter table documents alter column issued_at drop not null;
+alter table documents alter column expires_at drop not null;
+alter table documents alter column file_url drop not null;
+alter table documents alter column notes drop not null;
+alter table documents alter column created_at drop not null;
+alter table treasury_entries alter column date drop not null;
+alter table treasury_entries alter column type drop not null;
+alter table treasury_entries alter column category drop not null;
+alter table treasury_entries alter column amount drop not null;
+alter table treasury_entries alter column method drop not null;
+alter table treasury_entries alter column reference drop not null;
+alter table treasury_entries alter column description drop not null;
+alter table cash_sessions alter column date drop not null;
+alter table cash_sessions alter column opening_amount drop not null;
+alter table cash_sessions alter column closing_amount drop not null;
+alter table cash_sessions alter column theoretical_amount drop not null;
+alter table cash_sessions alter column real_amount drop not null;
+alter table cash_sessions alter column difference drop not null;
+alter table cash_sessions alter column note drop not null;
+alter table cash_sessions alter column status drop not null;
+alter table audit_entries alter column date drop not null;
+alter table audit_entries alter column action drop not null;
+alter table audit_entries alter column entity drop not null;
+alter table audit_entries alter column entity_id drop not null;
+alter table audit_entries alter column old_value drop not null;
+alter table audit_entries alter column new_value drop not null;
+alter table audit_entries alter column reason drop not null;
+
+-- ----------------------------------------------------------------------------
+-- 17. INDEX
 -- ----------------------------------------------------------------------------
 create index if not exists idx_users_role on users (role);
 create index if not exists idx_users_driver on users (driver_id);
@@ -411,14 +593,17 @@ create index if not exists idx_treasury_entries_type on treasury_entries (type);
 create index if not exists idx_cash_sessions_date on cash_sessions (date);
 create index if not exists idx_audit_entries_date on audit_entries (date);
 create index if not exists idx_audit_entries_user on audit_entries (user_id);
+create index if not exists idx_gps_positions_vehicle on gps_positions (vehicle_id, recorded_at);
+create index if not exists idx_gps_positions_driver on gps_positions (driver_id);
+create index if not exists idx_gps_positions_recorded_at on gps_positions (recorded_at);
 
 -- ----------------------------------------------------------------------------
--- 16. AMORCAGE MINIMAL
+-- 18. AMORCAGE MINIMAL
 -- Aucune donnee metier : uniquement l'agence et un proprietaire initial.
 -- Mot de passe initial : admin  (a changer apres la premiere connexion)
 -- ----------------------------------------------------------------------------
 insert into company_settings (
-  id, name, legal_name, address, phone, email, currency, timezone,
+  business_id, name, legal_name, address, phone, email, currency, timezone,
   receipt_prefix, default_amount, default_frequency
 ) values (
   'main',
@@ -433,7 +618,7 @@ insert into company_settings (
   20000,
   'daily'
 )
-on conflict (id) do nothing;
+on conflict (business_id) do nothing;
 
 insert into users (email, password_hash, name, first_name, last_name, role, statut)
 values (

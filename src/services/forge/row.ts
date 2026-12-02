@@ -11,7 +11,7 @@ function text(value: unknown): string {
 function flattenRow(record: Record<string, unknown>): Record<string, unknown> {
   const data = asRecord(record.data) ?? record
   const forgeId = text(record.id)
-  const businessId = text(data.id)
+  const businessId = text(data.business_id) || text(data.id)
 
   return {
     ...record,

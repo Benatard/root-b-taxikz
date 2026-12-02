@@ -13,6 +13,7 @@ import { createEmptyDatabase, isDatabase } from '../lib/db'
 import { nextAdvanceReference, nextReceiptNumber, uid } from '../lib/ids'
 import { forgeAuth } from '../services/forge/auth'
 import {
+  clearIdRemap,
   loadRemoteDatabase,
   normalizeUserRow,
   syncDatabase,
@@ -258,8 +259,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     syncQueueRef.current = syncQueueRef.current
       .then(async () => {
         const base = lastSyncedRef.current
-        await syncDatabase(base, next)
-        lastSyncedRef.current = next
+        const synced = await syncDatabase(base, next)
+        lastSyncedRef.current = synced
+        if (dbRef.current === next) applyDb(synced)
       })
       .catch(async (error: unknown) => {
         const message =
@@ -275,7 +277,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         pendingSyncsRef.current -= 1
         if (pendingSyncsRef.current === 0) setIsSyncing(false)
       })
-  }, [])
+  }, [applyDb])
 
   useEffect(() => {
     let active = true
@@ -388,6 +390,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     forgeAuth.logout()
+    clearIdRemap()
     const empty = createEmptyDatabase()
     applyDb(empty)
     lastSyncedRef.current = empty
@@ -462,6 +465,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         data.treasuryEntries,
         data.cashSessions,
         data.audit,
+        data.gpsPositions ?? [],
       ]
       if (collections.some((items) => items.some((item) => !uuidPattern.test(item.id)))) {
         throw new Error(
@@ -469,6 +473,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         )
       }
       const next = JSON.parse(JSON.stringify(data)) as Database
+      if (!Array.isArray(next.gpsPositions)) next.gpsPositions = []
       applyDb(next)
       enqueueSync(next)
     },

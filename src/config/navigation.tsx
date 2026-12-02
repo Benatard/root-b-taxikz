@@ -10,6 +10,7 @@ import {
   FiFileText,
   FiGrid,
   FiLink,
+  FiMapPin,
   FiSettings,
   FiShoppingBag,
   FiTool,
@@ -55,6 +56,7 @@ export const navSections: NavSection[] = [
     items: [
       { to: '/app/chauffeurs', label: 'Chauffeurs', icon: FiUsers, module: 'drivers' },
       { to: '/app/vehicules', label: 'Véhicules', icon: FiTruck, module: 'vehicles' },
+      { to: '/app/gps', label: 'Suivi GPS', icon: FiMapPin, module: 'gps' },
       { to: '/app/affectations', label: 'Affectations', icon: FiLink, module: 'assignments' },
       { to: '/app/maintenance', label: 'Maintenance', icon: FiTool, module: 'maintenance' },
       { to: '/app/kilometrage', label: 'Kilométrage', icon: FiActivity, module: 'mileage' },

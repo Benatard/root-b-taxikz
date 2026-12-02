@@ -34,6 +34,7 @@ import {
 import { formatDate, formatMoney, formatNumber } from '../../../lib/format'
 import { can } from '../../../lib/permissions'
 import { openReceipt } from '../../../lib/receipt'
+import DriverGpsShareCard from '../../gps/components/DriverGpsShareCard'
 import BreakdownFormModal from '../../maintenance/components/BreakdownFormModal'
 
 export default function DriverSpacePage() {
@@ -100,6 +101,8 @@ export default function DriverSpacePage() {
         <StatCard label="Versé ce mois" value={formatMoney(stats.monthPaid, currency)} icon={FiCalendar} hint="Mois en cours" tone="success" />
         <StatCard label="Avances en cours" value={formatMoney(stats.advances, currency)} icon={FiCreditCard} hint="Solde à rembourser" tone="warning" />
       </div>
+
+      {vehicle && driver && <DriverGpsShareCard vehicleId={vehicle.id} driverId={driver.id} />}
 
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="card-root p-5 lg:col-span-2">

@@ -322,6 +322,21 @@ export interface AuditEntry {
   reason: string
 }
 
+export type GpsSource = 'smartphone' | 'device'
+
+export interface GpsPosition {
+  id: ID
+  vehicleId: ID
+  driverId: ID
+  latitude: number
+  longitude: number
+  accuracy: number
+  speed: number
+  heading: number
+  recordedAt: string
+  source: GpsSource
+}
+
 export interface Database {
   version: number
   company: CompanySettings
@@ -342,4 +357,5 @@ export interface Database {
   treasuryEntries: TreasuryEntry[]
   cashSessions: CashSession[]
   audit: AuditEntry[]
+  gpsPositions: GpsPosition[]
 }

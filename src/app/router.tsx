@@ -10,6 +10,7 @@ import DocumentsPage from '../features/documents/pages/DocumentsPage'
 import DriverSpacePage from '../features/driver-space/pages/DriverSpacePage'
 import DriversPage from '../features/drivers/pages/DriversPage'
 import ExpensesPage from '../features/expenses/pages/ExpensesPage'
+import GpsPage from '../features/gps/pages/GpsPage'
 import LandingPage from '../features/home/pages/LandingPage'
 import MaintenancePage from '../features/maintenance/pages/MaintenancePage'
 import MileagePage from '../features/mileage/pages/MileagePage'
@@ -52,6 +53,14 @@ export default function AppRoutes() {
             element={
               <RequireModule module="vehicles">
                 <VehiclesPage />
+              </RequireModule>
+            }
+          />
+          <Route
+            path="gps"
+            element={
+              <RequireModule module="gps">
+                <GpsPage />
               </RequireModule>
             }
           />
