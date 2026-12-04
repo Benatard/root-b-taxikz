@@ -20,6 +20,11 @@ import {
   updateUserPassword,
 } from '../services/forge/database'
 import { forgeTokenStorage } from '../services/forge/token-storage'
+import {
+  buildBreakdownAlertMessage,
+  enqueueTelegramBreakdownAlert,
+  flushTelegramOutbox,
+} from '../services/breakdown-alerts'
 import { can } from '../lib/permissions'
 import type { ActionKey } from '../lib/permissions'
 import {
@@ -196,7 +201,7 @@ interface DataContextValue {
   addExpense: (input: NewExpenseInput) => void
   createAdvance: (input: NewAdvanceInput) => void
   repayAdvance: (input: NewRepaymentInput) => void
-  reportBreakdown: (input: NewBreakdownInput) => void
+  reportBreakdown: (input: NewBreakdownInput) => Breakdown
   addRepair: (input: NewRepairInput) => void
   addMileage: (input: NewMileageInput) => void
   addMaintenanceTask: (input: NewMaintenanceInput) => void
@@ -401,6 +406,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const clearSyncError = useCallback(() => setSyncError(null), [])
 
+
+  useEffect(() => {
+    if (!isReady) return
+    void flushTelegramOutbox()
+    const handleOnline = () => {
+      void flushTelegramOutbox()
+    }
+    window.addEventListener('online', handleOnline)
+    return () => window.removeEventListener('online', handleOnline)
+  }, [isReady])
 
   const requireActor = useCallback((): User => {
     if (!currentUser) {
@@ -859,19 +874,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const actor = requireAction('breakdown.report')
       if (!input.vehicleId) throw new Error('Sélectionnez un véhicule.')
       if (!input.description.trim()) throw new Error('Décrivez le problème constaté.')
+      const breakdown: Breakdown = {
+        id: uid('brk'),
+        vehicleId: input.vehicleId,
+        driverId: input.driverId,
+        reportedAt: input.reportedAt || new Date().toISOString(),
+        description: input.description,
+        severity: input.severity,
+        photo: input.photo,
+        mileage: input.mileage,
+        status: 'open',
+        userId: actor.id,
+      }
       updateDb((draft) => {
-        const breakdown: Breakdown = {
-          id: uid('brk'),
-          vehicleId: input.vehicleId,
-          driverId: input.driverId,
-          reportedAt: input.reportedAt || new Date().toISOString(),
-          description: input.description,
-          severity: input.severity,
-          photo: input.photo,
-          mileage: input.mileage,
-          status: 'open',
-          userId: actor.id,
-        }
         draft.breakdowns.unshift(breakdown)
         const vehicle = draft.vehicles.find((item) => item.id === input.vehicleId)
         if (vehicle && (input.severity === 'high' || input.severity === 'critical')) {
@@ -889,6 +904,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
           ),
         )
       })
+      enqueueTelegramBreakdownAlert(
+        buildBreakdownAlertMessage({
+          breakdown,
+          vehicle: getVehicle(dbRef.current, breakdown.vehicleId),
+          driver: getDriver(dbRef.current, breakdown.driverId),
+          company: dbRef.current.company,
+          reportedBy: actor.name,
+        }),
+        breakdown.id,
+      )
+      return breakdown
     },
     [requireAction, updateDb],
   )

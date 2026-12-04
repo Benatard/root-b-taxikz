@@ -1174,6 +1174,22 @@ Réparations : Planifiée, En cours, Terminée.
 - Chaque réparation Terminée avec coût crée une dépense supplémentaire.
 
 --------------------------------------------------------------------------------
+14.7 Alertes de panne
+Une alerte Telegram peut être envoyée automatiquement à chaque déclaration de panne.
+Variables :
+- VITE_TELEGRAM_RELAY_URL : URL du relais serveur recommandé ;
+- VITE_TELEGRAM_BOT_TOKEN : token du bot Telegram si envoi direct ;
+- VITE_TELEGRAM_CHAT_ID : identifiant du groupe Telegram ;
+- VITE_TELEGRAM_AUTO_SEND : true ou false.
+Le mode relais est recommandé en production. En envoi direct, le token du bot est
+visible dans le navigateur. Les alertes non envoyées sont conservées localement et
+réessayées à la prochaine ouverture ou au retour de la connexion.
+
+Bouton WhatsApp :
+Chaque panne dispose de l'action "Partager sur WhatsApp". Elle ouvre WhatsApp avec
+le message de la panne prérempli ; il reste à choisir le groupe ou le contact.
+
+--------------------------------------------------------------------------------
 15. KILOMETRAGE ET ENTRETIEN
 --------------------------------------------------------------------------------
 Page : /app/kilometrage

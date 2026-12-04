@@ -3,6 +3,7 @@ import {
   FiAlertTriangle,
   FiCheckCircle,
   FiDollarSign,
+  FiMessageCircle,
   FiPlus,
   FiSearch,
   FiTool,
@@ -26,6 +27,8 @@ import {
 } from '../../../lib/domain'
 import { formatDate, formatMoney, formatNumber } from '../../../lib/format'
 import { can } from '../../../lib/permissions'
+import { buildBreakdownAlertMessage, openWhatsAppShare } from '../../../services/breakdown-alerts'
+import type { Breakdown } from '../../../types'
 import BreakdownFormModal from '../components/BreakdownFormModal'
 import RepairFormModal from '../components/RepairFormModal'
 
@@ -92,6 +95,17 @@ export default function MaintenancePage() {
   const openRepair = (breakdownId?: string) => {
     setRepairBreakdownId(breakdownId)
     setRepairOpen(true)
+  }
+
+  const shareBreakdownOnWhatsApp = (breakdown: Breakdown) => {
+    const message = buildBreakdownAlertMessage({
+      breakdown,
+      vehicle: getVehicle(db, breakdown.vehicleId),
+      driver: getDriver(db, breakdown.driverId),
+      company: db.company,
+      reportedBy: db.users.find((user) => user.id === breakdown.userId)?.name,
+    })
+    openWhatsAppShare(message)
   }
 
   const closeBreakdown = (breakdownId: string) => {
@@ -247,6 +261,14 @@ export default function MaintenancePage() {
                         </td>
                         <td>
                           <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => shareBreakdownOnWhatsApp(breakdown)}
+                              className="btn-icon hover:border-success hover:text-success"
+                              title="Partager sur WhatsApp"
+                            >
+                              <FiMessageCircle className="h-3.5 w-3.5" />
+                            </button>
                             {canManage && !closed && (
                               <button
                                 type="button"

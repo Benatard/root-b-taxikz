@@ -4,6 +4,7 @@ import { FiAlertTriangle } from 'react-icons/fi'
 import { useData } from '../../../app/DataProvider'
 import { useToast } from '../../../app/ToastProvider'
 import Modal from '../../../components/ui/Modal'
+import { isTelegramAutoSendEnabled } from '../../../config/env'
 import { driverName, getVehicleAssignment, vehicleLabel } from '../../../lib/domain'
 import { todayISO } from '../../../lib/format'
 import type { BreakdownSeverity } from '../../../types'
@@ -92,7 +93,11 @@ export default function BreakdownFormModal({
         photo: form.photo.trim(),
         mileage: Number(form.mileage) || 0,
       })
-      notify('La panne a été déclarée.')
+      notify(
+        isTelegramAutoSendEnabled
+          ? 'La panne a été déclarée. L’alerte Telegram est en cours d’envoi.'
+          : 'La panne a été déclarée.',
+      )
       onClose()
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Déclaration impossible.', 'error')
@@ -181,6 +186,8 @@ export default function BreakdownFormModal({
         </div>
         <p className="border border-warning/30 bg-warning/5 p-3 text-xs leading-relaxed text-body dark:text-body-dark">
           Une panne de gravité élevée ou critique place automatiquement le véhicule en maintenance.
+          {isTelegramAutoSendEnabled &&
+            ' Une alerte sera aussi envoyée au groupe Telegram de l’entreprise.'}
         </p>
       </form>
     </Modal>
