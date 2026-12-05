@@ -16,6 +16,7 @@ import Tabs from '../../../components/ui/Tabs'
 import { formatDateTime, formatNumber, todayISO } from '../../../lib/format'
 import { frequencyLabels } from '../../../lib/domain'
 import type { Database, PaymentFrequency } from '../../../types'
+import AlertSettingsForm from '../components/AlertSettingsForm'
 
 interface CompanyForm {
   name: string
@@ -126,7 +127,7 @@ export default function SettingsPage() {
       <PageHeader
         eyebrow="Administration"
         title="Paramètres"
-        subtitle="Configuration de l'agence, sauvegardes et journal d'audit."
+        subtitle="Configuration de l'agence, alertes, sauvegardes et journal d'audit."
       />
 
       <div className="card-root">
@@ -136,6 +137,7 @@ export default function SettingsPage() {
             onChange={setTab}
             items={[
               { key: 'company', label: 'Agence' },
+              { key: 'alerts', label: 'Alertes' },
               { key: 'backup', label: 'Sauvegardes' },
               { key: 'audit', label: "Journal d'audit", count: db.audit.length },
             ]}
@@ -248,6 +250,8 @@ export default function SettingsPage() {
             </div>
           </form>
         )}
+
+        {tab === 'alerts' && <AlertSettingsForm />}
 
         {tab === 'backup' && (
           <div className="space-y-5 p-5">

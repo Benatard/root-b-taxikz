@@ -1,4 +1,4 @@
-import { isTelegramAutoSendEnabled, telegramConfig } from '../config/env'
+import { telegramConfig } from '../config/env'
 import { breakdownStatusLabels, driverName, severityLabels, vehicleLabel } from '../lib/domain'
 import { formatDate, formatNumber } from '../lib/format'
 import type { Breakdown, CompanySettings, Driver, Vehicle } from '../types'
@@ -9,9 +9,29 @@ const MAX_OUTBOX = 50
 interface PendingTelegramAlert {
   key: string
   text: string
+  chatId?: string
   createdAt: string
   attempts: number
   lastError?: string
+}
+
+export type TelegramTransport = 'relay' | 'direct' | 'none'
+
+export function getTelegramTransport(): TelegramTransport {
+  if (telegramConfig.relayUrl) return 'relay'
+  if (telegramConfig.botToken) return 'direct'
+  return 'none'
+}
+
+function isTelegramTransportReady(): boolean {
+  if (!telegramConfig.autoSend) return false
+  return Boolean(telegramConfig.relayUrl || telegramConfig.botToken)
+}
+
+export function isTelegramReady(chatId?: string): boolean {
+  if (!isTelegramTransportReady()) return false
+  if (telegramConfig.relayUrl) return true
+  return Boolean(chatId?.trim() || telegramConfig.chatId)
 }
 
 export interface BreakdownAlertInput {
@@ -58,9 +78,12 @@ export function buildBreakdownAlertMessage({
   return lines.join('\n')
 }
 
-export function openWhatsAppShare(message: string): void {
+export function openWhatsAppShare(message: string, recipient?: string): void {
+  const digits = (recipient ?? '').replace(/\D/g, '')
+  const phone = digits.startsWith('00') ? digits.slice(2) : digits
+  const target = phone ? `https://wa.me/${phone}` : 'https://wa.me/'
   const link = document.createElement('a')
-  link.href = `https://wa.me/?text=${encodeURIComponent(message)}`
+  link.href = `${target}?text=${encodeURIComponent(message)}`
   link.target = '_blank'
   link.rel = 'noopener noreferrer'
   link.click()
@@ -87,14 +110,21 @@ function writeOutbox(items: PendingTelegramAlert[]): void {
   }
 }
 
-async function sendTelegramMessage(text: string): Promise<void> {
+async function sendTelegramMessage(text: string, chatId?: string): Promise<void> {
+  const target = chatId?.trim() || telegramConfig.chatId
+
   if (telegramConfig.relayUrl) {
     const response = await fetch(telegramConfig.relayUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(telegramConfig.relaySecret
+          ? { 'x-relay-secret': telegramConfig.relaySecret }
+          : {}),
+      },
       body: JSON.stringify({
         text,
-        chatId: telegramConfig.chatId || undefined,
+        chatId: target || undefined,
         source: 'root-taxikz',
       }),
     })
@@ -104,7 +134,7 @@ async function sendTelegramMessage(text: string): Promise<void> {
     return
   }
 
-  if (!telegramConfig.botToken || !telegramConfig.chatId) {
+  if (!telegramConfig.botToken || !target) {
     throw new Error('Telegram non configuré.')
   }
 
@@ -114,7 +144,7 @@ async function sendTelegramMessage(text: string): Promise<void> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        chat_id: telegramConfig.chatId,
+        chat_id: target,
         text,
         disable_web_page_preview: true,
       }),
@@ -132,7 +162,7 @@ async function sendTelegramMessage(text: string): Promise<void> {
 let flushing = false
 
 export async function flushTelegramOutbox(): Promise<{ sent: number; failed: number }> {
-  if (!isTelegramAutoSendEnabled || flushing || typeof window === 'undefined') {
+  if (!isTelegramTransportReady() || flushing || typeof window === 'undefined') {
     return { sent: 0, failed: 0 }
   }
 
@@ -147,7 +177,7 @@ export async function flushTelegramOutbox(): Promise<{ sent: number; failed: num
 
       const [item, ...rest] = items
       try {
-        await sendTelegramMessage(item.text)
+        await sendTelegramMessage(item.text, item.chatId)
         sent += 1
         writeOutbox(rest)
       } catch (error) {
@@ -170,8 +200,12 @@ export async function flushTelegramOutbox(): Promise<{ sent: number; failed: num
   return { sent, failed }
 }
 
-export function enqueueTelegramBreakdownAlert(message: string, key: string): boolean {
-  if (!isTelegramAutoSendEnabled || typeof window === 'undefined') return false
+export function enqueueTelegramBreakdownAlert(
+  message: string,
+  key: string,
+  chatId?: string,
+): boolean {
+  if (!isTelegramReady(chatId) || typeof window === 'undefined') return false
 
   const items = readOutbox()
   if (items.some((item) => item.key === key || item.text === message)) return false
@@ -181,10 +215,25 @@ export function enqueueTelegramBreakdownAlert(message: string, key: string): boo
     {
       key,
       text: message,
+      chatId: chatId?.trim() || undefined,
       createdAt: new Date().toISOString(),
       attempts: 0,
     },
   ])
   void flushTelegramOutbox()
   return true
+}
+
+export async function sendTelegramTestMessage(chatId?: string): Promise<void> {
+  if (!isTelegramTransportReady()) {
+    throw new Error('Le canal Telegram n’est pas configuré sur ce déploiement.')
+  }
+  const target = chatId?.trim() || telegramConfig.chatId
+  if (!telegramConfig.relayUrl && !target) {
+    throw new Error('Renseignez l’ID du groupe Telegram.')
+  }
+  await sendTelegramMessage(
+    'Test des alertes Root-Taxikz : la configuration Telegram fonctionne.',
+    target,
+  )
 }

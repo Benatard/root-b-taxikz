@@ -61,6 +61,9 @@ export interface CompanySettings {
   receiptPrefix: string
   defaultAmount: number
   defaultFrequency: PaymentFrequency
+  telegramAlertsEnabled: boolean
+  telegramChatId: string
+  whatsappRecipient: string
 }
 
 export interface User {

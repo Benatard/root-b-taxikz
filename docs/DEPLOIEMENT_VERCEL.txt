@@ -1,0 +1,265 @@
+DEPLOIEMENT VERCEL
+Root-Taxikz
+================================================================================
+
+
+1. CE QUI EST DEJA PREPARE
+--------------------------------------------------------------------------------
+Le projet contient maintenant :
+
+- vercel.json : configuration Vite, dossier dist, routes SPA et en-têtes de sécurité.
+- .vercelignore : exclusion de .env.local, dist, docs, sql et fichiers de logs.
+- api/telegram.js : relais Telegram serverless pour Vercel.
+- package.json : Node 22.x.
+- Les variables Telegram et Forge sont documentées ci-dessous.
+
+Le relais Telegram permet de garder le token du bot côté serveur.
+Le propriétaire saisit uniquement l'ID du groupe dans Paramètres > Alertes.
+
+
+2. VERIFIER LE BUILD LOCAL
+--------------------------------------------------------------------------------
+Avant de déployer :
+
+npm ci
+npm run build
+
+Le dossier dist doit être créé sans erreur.
+
+
+3. CREER LE PROJET SUR VERCEL
+--------------------------------------------------------------------------------
+3.1 Avec le tableau de bord
+
+1. Ouvrir https://vercel.com.
+2. Se connecter.
+3. Cliquer sur Add New > Project.
+4. Importer le dépôt Git du projet.
+5. Si le dépôt contient plusieurs dossiers, sélectionner le dossier root-taxikz
+   comme Root Directory.
+6. Vérifier les paramètres :
+   - Framework Preset : Vite
+   - Build Command : npm run build
+   - Output Directory : dist
+   - Install Command : laisser par défaut
+7. Ajouter les variables d'environnement avant de cliquer sur Deploy.
+
+3.2 Avec la CLI
+
+Optionnel :
+
+npx vercel
+npx vercel --prod
+
+La CLI demande le projet, le dossier racine et les variables.
+
+
+4. VARIABLES D'ENVIRONNEMENT VERCEL
+--------------------------------------------------------------------------------
+Les variables VITE_ sont intégrées dans le navigateur.
+Les variables sans VITE_ restent côté serveur Vercel.
+
+4.1 Forge
+
+VITE_FORGE_API_URL=https://forgeconsole.app/api/public/v1
+VITE_FORGE_PROJECT_KEY=...
+VITE_FORGE_API_KEY=...
+
+4.2 Telegram avec le relais inclus
+
+VITE_TELEGRAM_RELAY_URL=/api/telegram
+VITE_TELEGRAM_RELAY_SECRET=une-valeur-aleatoire-longue
+VITE_TELEGRAM_AUTO_SEND=true
+
+TELEGRAM_BOT_TOKEN=123456789:AA...
+TELEGRAM_RELAY_SECRET=une-valeur-aleatoire-longue
+TELEGRAM_ALLOWED_ORIGIN=https://ton-projet.vercel.app
+TELEGRAM_CHAT_ID=
+
+Important :
+- VITE_TELEGRAM_RELAY_SECRET et TELEGRAM_RELAY_SECRET doivent avoir la même valeur.
+- TELEGRAM_BOT_TOKEN ne doit jamais avoir le préfixe VITE_.
+- TELEGRAM_CHAT_ID est optionnel : l'ID saisi par le propriétaire dans
+  Paramètres > Alertes est prioritaire.
+- TELEGRAM_ALLOWED_ORIGIN peut contenir plusieurs origines séparées par des
+  virgules.
+- Pour le premier test, TELEGRAM_ALLOWED_ORIGIN peut rester vide.
+- Si TELEGRAM_ALLOWED_ORIGIN est renseigné, ajouter aussi l'URL de prévisualisation
+  Vercel si nécessaire.
+- Après l'ajout d'un domaine personnalisé, ajouter aussi ce domaine dans
+  TELEGRAM_ALLOWED_ORIGIN.
+
+4.3 Telegram en mode direct sans relais
+
+Pour un test rapide uniquement :
+
+VITE_TELEGRAM_BOT_TOKEN=123456789:AA...
+VITE_TELEGRAM_AUTO_SEND=true
+
+Ne pas définir VITE_TELEGRAM_RELAY_URL dans ce mode.
+
+Le token sera visible dans le navigateur.
+Ce mode est déconseillé pour une production publique.
+
+4.4 WhatsApp
+
+Aucune variable d'environnement n'est nécessaire.
+La configuration se fait dans Paramètres > Alertes :
+- numéro vide : choix manuel du groupe ou du contact ;
+- numéro renseigné : ouverture directe de la conversation.
+
+4.5 Forge
+
+Les colonnes d'alertes existent déjà dans la base Forge actuelle.
+Pour un autre environnement, exécuter :
+sql/forge_root_taxikz.sql
+
+
+5. DEPLOYER
+--------------------------------------------------------------------------------
+1. Vérifier que toutes les variables sont ajoutées pour l'environnement
+   Production.
+2. Cliquer sur Deploy.
+3. Attendre la fin du build.
+4. Ouvrir l'URL fournie par Vercel.
+
+Après chaque modification d'une variable VITE_, il faut redéployer.
+Les variables VITE_ sont figées au moment du build.
+
+
+6. CONFIGURER LES ALERTES APRES LE DEPLOIEMENT
+--------------------------------------------------------------------------------
+1. Ouvrir l'application déployée.
+2. Se connecter avec un compte Propriétaire.
+3. Aller dans Paramètres > Alertes.
+4. Renseigner l'ID du groupe Telegram.
+5. Activer l'envoi automatique.
+6. Enregistrer.
+7. Cliquer sur Tester Telegram.
+8. Déclarer une panne de test.
+9. Vérifier la réception dans le groupe Telegram.
+10. Tester le bouton WhatsApp.
+
+Si le test Telegram échoue, consulter la section Dépannage.
+
+
+7. TESTER LE RELAIS TELEGRAM
+--------------------------------------------------------------------------------
+Le relais est disponible à l'adresse :
+
+https://ton-projet.vercel.app/api/telegram
+
+Il attend une requête POST :
+
+{
+  "text": "Message de test",
+  "chatId": "-100...",
+  "source": "root-taxikz"
+}
+
+Avec l'en-tête :
+
+x-relay-secret: la-meme-valeur-que-TELEGRAM_RELAY_SECRET
+
+Le relais appelle ensuite Telegram avec le token serveur.
+Il ne faut jamais mettre TELEGRAM_BOT_TOKEN dans le navigateur.
+
+
+8. ROUTES SPA
+--------------------------------------------------------------------------------
+L'application utilise BrowserRouter.
+vercel.json redirige les routes inconnues vers index.html, sauf /api/.
+
+Tester directement :
+- https://ton-projet.vercel.app/app/dashboard
+- https://ton-projet.vercel.app/app/maintenance
+- https://ton-projet.vercel.app/app/parametres
+
+Un rechargement de page doit fonctionner sans erreur 404.
+
+
+9. DEPANNAGE
+--------------------------------------------------------------------------------
+9.1 Erreur 404 sur une route de l'application
+
+Vérifier que vercel.json est bien présent et que le déploiement a été refait.
+
+9.2 Telegram non configuré
+
+Vérifier :
+- TELEGRAM_BOT_TOKEN côté Vercel ;
+- VITE_TELEGRAM_RELAY_URL=/api/telegram ;
+- redéploiement après ajout des variables ;
+- ID du groupe dans Paramètres > Alertes.
+
+9.3 Relais 401
+
+Vérifier que VITE_TELEGRAM_RELAY_SECRET et TELEGRAM_RELAY_SECRET ont la même
+valeur, puis redéployer.
+
+9.4 Relais 403
+
+L'origine de l'application n'est pas autorisée.
+Ajouter l'URL exacte dans TELEGRAM_ALLOWED_ORIGIN, puis redéployer.
+
+9.5 Telegram 400 ou 403
+
+Vérifier :
+- l'ID du groupe ;
+- la présence du bot dans le groupe ;
+- les droits d'écriture du bot ;
+- le token du bot.
+
+9.6 Le bouton Tester Telegram est désactivé
+
+Vérifier :
+- VITE_TELEGRAM_AUTO_SEND=true ;
+- VITE_TELEGRAM_RELAY_URL ou VITE_TELEGRAM_BOT_TOKEN ;
+- redéploiement après modification des variables.
+
+9.7 Les alertes ne partent pas
+
+Vérifier :
+- l'envoi automatique est activé dans Paramètres > Alertes ;
+- l'ID du groupe est enregistré ;
+- le canal Telegram est configuré ;
+- la console navigateur et les logs Vercel.
+
+
+10. SECURITE
+--------------------------------------------------------------------------------
+- Les variables VITE_ sont publiques dans le navigateur.
+- TELEGRAM_BOT_TOKEN doit rester une variable serveur Vercel.
+- VITE_TELEGRAM_RELAY_SECRET est visible dans le navigateur : il sert de
+  barrière simple, pas d'authentification forte.
+- TELEGRAM_ALLOWED_ORIGIN limite les appels depuis le navigateur, mais un client
+  HTTP direct peut contourner une origine.
+- Pour une sécurité renforcée, ajouter une authentification utilisateur et une
+  limitation de débit devant le relais.
+- Le bouton WhatsApp reste manuel. Un groupe WhatsApp classique ne peut pas être
+  ciblé automatiquement par une simple API.
+
+11. CHECKLIST
+--------------------------------------------------------------------------------
+[ ] npm ci
+[ ] npm run build
+[ ] Projet Vercel créé.
+[ ] Root Directory correct.
+[ ] Framework Vite.
+[ ] Output Directory dist.
+[ ] Variables Forge ajoutées.
+[ ] TELEGRAM_BOT_TOKEN ajouté côté serveur.
+[ ] VITE_TELEGRAM_RELAY_URL=/api/telegram ajouté.
+[ ] Secrets relais identiques.
+[ ] TELEGRAM_ALLOWED_ORIGIN renseigné.
+[ ] VITE_TELEGRAM_AUTO_SEND=true.
+[ ] Déploiement réussi.
+[ ] Routes SPA testées.
+[ ] Connexion Propriétaire testée.
+[ ] ID du groupe Telegram enregistré.
+[ ] Test Telegram réussi.
+[ ] Test WhatsApp réussi.
+[ ] Panne de test reçue dans le groupe.
+
+================================================================================
+Fin du document.

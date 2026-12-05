@@ -15,6 +15,7 @@ const telegramAutoSend = env.VITE_TELEGRAM_AUTO_SEND?.trim().toLowerCase()
 
 export const telegramConfig = {
   relayUrl: (env.VITE_TELEGRAM_RELAY_URL?.trim() || '').replace(/\/+$/, ''),
+  relaySecret: env.VITE_TELEGRAM_RELAY_SECRET?.trim() || '',
   botToken: env.VITE_TELEGRAM_BOT_TOKEN?.trim() || '',
   chatId: env.VITE_TELEGRAM_CHAT_ID?.trim() || '',
   autoSend: telegramAutoSend !== 'false',

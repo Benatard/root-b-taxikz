@@ -1190,6 +1190,30 @@ Chaque panne dispose de l'action "Partager sur WhatsApp". Elle ouvre WhatsApp av
 le message de la panne prérempli ; il reste à choisir le groupe ou le contact.
 
 --------------------------------------------------------------------------------
+14.8 Configuration des alertes par le propriétaire
+Page : /app/parametres, onglet Alertes.
+Le propriétaire peut :
+- activer ou désactiver l'envoi automatique Telegram ;
+- renseigner l'ID du groupe Telegram destinataire ;
+- renseigner un numéro WhatsApp fixe pour le partage manuel ;
+- tester Telegram et WhatsApp.
+
+Pour Telegram :
+1. Créer un groupe Telegram pour l'agence.
+2. Ajouter le bot de l'agence dans le groupe.
+3. Copier l'ID du groupe, généralement au format -100..., dans Paramètres > Alertes.
+4. Activer l'envoi automatique puis tester.
+
+L'ID enregistré dans Paramètres > Alertes est prioritaire sur VITE_TELEGRAM_CHAT_ID.
+Le canal technique reste configuré par l'administrateur avec un relais ou un token de bot.
+
+Pour WhatsApp :
+- Si le numéro destinataire est vide, le bouton ouvre WhatsApp avec le message prérempli
+  et l'utilisateur choisit le groupe ou le contact.
+- Si un numéro est renseigné, le bouton ouvre directement cette conversation.
+- L'envoi automatique dans un groupe WhatsApp classique n'est pas disponible.
+
+--------------------------------------------------------------------------------
 15. KILOMETRAGE ET ENTRETIEN
 --------------------------------------------------------------------------------
 Page : /app/kilometrage

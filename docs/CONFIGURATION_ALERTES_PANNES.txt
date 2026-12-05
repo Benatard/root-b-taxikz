@@ -1,0 +1,383 @@
+CONFIGURATION DES ALERTES DE PANNES
+Telegram automatique et WhatsApp manuel
+Root-Taxikz
+================================================================================
+
+
+1. OBJECTIF
+--------------------------------------------------------------------------------
+Ce document explique comment configurer les alertes de pannes afin que :
+
+- chaque panne déclarée puisse être envoyée automatiquement dans un groupe Telegram ;
+- une panne puisse aussi être partagée manuellement sur WhatsApp ;
+- le propriétaire puisse choisir la destination depuis l'application.
+
+Deux modes Telegram sont possibles :
+
+- MODE DIRECT : rapide à mettre en place, mais le token du bot est visible dans le
+  navigateur. À utiliser pour un test interne.
+- MODE RELAIS : recommandé en production. Le token du bot reste sur un serveur.
+
+
+2. ETAT ACTUEL DU PROJET
+--------------------------------------------------------------------------------
+Le fichier .env.local ne contient encore aucune variable Telegram.
+
+Sans configuration Telegram :
+- l'envoi automatique ne fonctionne pas ;
+- le bouton "Tester Telegram" reste désactivé ;
+- le partage WhatsApp manuel continue de fonctionner.
+
+Les colonnes nécessaires existent déjà dans Forge pour l'environnement actuel :
+- telegram_alerts_enabled ;
+- telegram_chat_id ;
+- whatsapp_recipient.
+
+Le fichier sql/forge_root_taxikz.sql a aussi été mis à jour pour les nouveaux
+environnements.
+
+
+3. CREER LE BOT ET LE GROUPE TELEGRAM
+--------------------------------------------------------------------------------
+3.1 Créer le bot
+
+1. Ouvrir Telegram.
+2. Rechercher @BotFather.
+3. Envoyer /newbot.
+4. Choisir un nom pour le bot.
+5. Choisir un identifiant terminé par "bot".
+6. Copier le token fourni.
+
+Exemple de token :
+123456789:AA...
+
+Ne jamais publier ce token.
+
+3.2 Créer le groupe
+
+1. Créer un groupe Telegram, par exemple "Alertes Root-Taxikz".
+2. Ajouter le bot dans ce groupe.
+3. Vérifier que le bot peut écrire dans le groupe.
+
+3.3 Récupérer l'ID du groupe
+
+1. Envoyer un message dans le groupe.
+2. Ouvrir dans un navigateur :
+   https://api.telegram.org/bot<TON_TOKEN>/getUpdates
+3. Chercher une ligne de la forme :
+   "chat":{"id":-100...}
+4. Copier l'ID complet, avec le signe moins.
+
+L'ID d'un groupe Telegram commence généralement par -100.
+
+Si getUpdates ne retourne rien :
+1. Ouvrir @BotFather.
+2. Envoyer /setprivacy.
+3. Choisir le bot.
+4. Choisir Disable.
+5. Retirer le bot du groupe.
+6. Réajouter le bot au groupe.
+7. Renvoyer un message dans le groupe.
+8. Recharger la page getUpdates.
+
+
+4. MODE DIRECT POUR TESTER RAPIDEMENT
+--------------------------------------------------------------------------------
+4.1 Modifier .env.local
+
+Ajouter :
+
+VITE_TELEGRAM_BOT_TOKEN=123456789:AA...
+VITE_TELEGRAM_AUTO_SEND=true
+
+L'ID du groupe n'est pas obligatoire dans .env.local : il sera saisi dans
+l'application par le propriétaire.
+
+4.2 Redémarrer l'application
+
+Arrêter le serveur puis relancer :
+
+npm run dev
+
+Pour une version de production, reconstruire :
+
+npm run build
+
+4.3 Configurer dans l'application
+
+1. Se connecter avec un compte Propriétaire.
+2. Aller dans Paramètres.
+3. Ouvrir l'onglet Alertes.
+4. Renseigner l'ID du groupe Telegram.
+5. Activer "Envoyer automatiquement".
+6. Enregistrer.
+7. Cliquer sur "Tester Telegram".
+
+Si le test fonctionne, chaque nouvelle panne déclarée sera envoyée au groupe.
+
+4.4 Sécurité du mode direct
+
+En mode direct, le token du bot est intégré dans le navigateur.
+Il peut être visible par une personne qui inspecte l'application.
+
+Utiliser ce mode uniquement pour un test interne ou une petite installation
+maîtrisée.
+
+
+5. MODE RELAIS RECOMMANDE EN PRODUCTION
+--------------------------------------------------------------------------------
+5.1 Principe
+
+L'application envoie le message à une URL de relais.
+Le relais garde le token Telegram côté serveur et appelle l'API Telegram.
+
+5.2 Modifier .env.local
+
+Ajouter :
+
+VITE_TELEGRAM_RELAY_URL=https://ton-relais.exemple.com/telegram
+VITE_TELEGRAM_RELAY_SECRET=une-valeur-aleatoire-longue
+VITE_TELEGRAM_AUTO_SEND=true
+
+Ne pas mettre le token Telegram dans le navigateur.
+
+5.3 Contrat attendu du relais
+
+L'application envoie une requête POST vers l'URL du relais.
+
+En-tête :
+Content-Type: application/json
+x-relay-secret: valeur identique à TELEGRAM_RELAY_SECRET
+
+Corps JSON :
+{
+  "text": "Message de panne...",
+  "chatId": "-100...",
+  "source": "root-taxikz"
+}
+
+Le relais doit :
+1. Vérifier la requête.
+2. Lire le token Telegram depuis ses propres variables d'environnement.
+3. Appeler l'API Telegram sendMessage.
+4. Retourner un code HTTP 2xx si l'envoi réussit.
+
+Exemple d'appel côté serveur :
+https://api.telegram.org/bot<TOKEN_SECRET>/sendMessage
+
+Paramètres :
+chat_id = chatId reçu
+text = text reçu
+disable_web_page_preview = true
+
+5.4 Création du relais
+
+Un relais Vercel est déjà inclus dans le projet :
+api/telegram.js
+
+Il est utilisé avec :
+VITE_TELEGRAM_RELAY_URL=/api/telegram
+
+Le relais peut aussi être remplacé par :
+- un Cloudflare Worker ;
+- une autre fonction Vercel ;
+- un petit serveur Node.js ;
+- un serveur interne à l'entreprise.
+
+5.5 Configuration dans l'application
+
+Comme pour le mode direct :
+1. Se connecter comme Propriétaire.
+2. Aller dans Paramètres > Alertes.
+3. Renseigner l'ID du groupe Telegram.
+4. Activer l'envoi automatique.
+5. Enregistrer.
+6. Tester Telegram.
+
+
+6. CONFIGURATION DANS L'APPLICATION
+--------------------------------------------------------------------------------
+Page : /app/parametres
+Onglet : Alertes
+Rôle requis : Propriétaire
+
+Champs disponibles :
+- Activer l'envoi automatique Telegram ;
+- ID du groupe Telegram ;
+- Numéro WhatsApp destinataire, optionnel ;
+- Bouton Tester Telegram ;
+- Bouton Tester WhatsApp ;
+- Bouton Enregistrer les alertes.
+
+L'ID du groupe enregistré dans l'application est prioritaire sur la variable
+VITE_TELEGRAM_CHAT_ID si elle existe.
+
+Le canal technique Telegram doit être configuré par un administrateur avec :
+- soit VITE_TELEGRAM_RELAY_URL ;
+- soit VITE_TELEGRAM_BOT_TOKEN.
+
+Le propriétaire ne saisit que la destination, pas le token du bot.
+
+
+7. CONFIGURATION WHATSAPP
+--------------------------------------------------------------------------------
+7.1 Numéro vide
+
+Si le champ "Numéro WhatsApp destinataire" est vide :
+- le bouton WhatsApp ouvre WhatsApp ;
+- le message de la panne est prérempli ;
+- l'utilisateur choisit lui-même le groupe ou le contact.
+
+C'est le mode recommandé pour partager dans un groupe WhatsApp classique.
+
+7.2 Numéro renseigné
+
+Si un numéro est renseigné, par exemple :
++243970000000
+
+Le bouton WhatsApp ouvre directement la conversation avec ce numéro.
+Le numéro doit être au format international.
+
+7.3 Limite importante
+
+Il n'est pas possible d'envoyer automatiquement dans un groupe WhatsApp
+classique existant avec un simple bouton.
+
+L'API officielle WhatsApp Groups est réservée à des cas particuliers :
+- Official Business Account ;
+- WhatsApp Cloud API ;
+- groupe créé par l'entreprise ;
+- nombre de participants limité.
+
+Le bouton WhatsApp reste donc manuel.
+
+
+8. VERIFICATION ET DEPANNAGE
+--------------------------------------------------------------------------------
+8.1 Le bouton Tester Telegram est désactivé
+
+Causes possibles :
+- aucune variable Telegram dans .env.local ;
+- VITE_TELEGRAM_AUTO_SEND=false ;
+- serveur non redémarré après modification de .env.local ;
+- ID du groupe non renseigné.
+
+8.2 "Telegram non configuré"
+
+Causes possibles :
+- token absent ;
+- relais absent ;
+- ID du groupe absent ;
+- application non reconstruite après modification des variables.
+
+8.3 "chat not found" ou "Forbidden"
+
+Causes possibles :
+- mauvais ID de groupe ;
+- bot absent du groupe ;
+- bot retiré du groupe ;
+- bot bloqué par les permissions du groupe.
+
+8.4 "Unauthorized"
+
+Cause probable :
+- token Telegram incorrect ou révoqué.
+
+8.5 Le message n'arrive pas
+
+Vérifier :
+1. Le test Telegram depuis Paramètres > Alertes.
+2. L'ID du groupe.
+3. La présence du bot dans le groupe.
+4. Les variables d'environnement.
+5. Le redémarrage du serveur.
+6. Les erreurs dans la console du navigateur.
+7. Les erreurs du relais si le mode relais est utilisé.
+
+Les alertes non envoyées sont conservées localement et réessayées à la prochaine
+ouverture ou au retour de la connexion.
+
+
+9. DEPLOIEMENT
+--------------------------------------------------------------------------------
+9.1 .env.local n'est pas déployé
+
+Le fichier .env.local sert au développement local.
+En production, les variables doivent être définies dans la plateforme
+d'hébergement :
+- Vercel ;
+- Netlify ;
+- serveur interne ;
+- autre hébergeur.
+
+9.2 Reconstruire après modification
+
+Les variables VITE_ sont intégrées au moment du build.
+Après une modification :
+
+npm run build
+
+Puis redéployer le dossier dist.
+
+9.3 Forge
+
+Les colonnes d'alertes existent déjà dans la base Forge actuelle.
+Pour un autre environnement, exécuter le fichier :
+sql/forge_root_taxikz.sql
+
+
+10. CHECKLIST RAPIDE
+--------------------------------------------------------------------------------
+Mode direct :
+
+[ ] Bot créé avec BotFather.
+[ ] Token copié.
+[ ] Groupe Telegram créé.
+[ ] Bot ajouté au groupe.
+[ ] ID du groupe récupéré.
+[ ] VITE_TELEGRAM_BOT_TOKEN ajouté dans .env.local.
+[ ] VITE_TELEGRAM_AUTO_SEND=true ajouté.
+[ ] Serveur redémarré.
+[ ] Connexion Propriétaire.
+[ ] Paramètres > Alertes.
+[ ] ID du groupe saisi.
+[ ] Envoi automatique activé.
+[ ] Paramètres enregistrés.
+[ ] Test Telegram réussi.
+[ ] Panne de test déclarée.
+[ ] Message reçu dans le groupe.
+
+Mode relais :
+
+[ ] Relais déployé.
+[ ] Token Telegram stocké côté serveur.
+[ ] URL du relais ajoutée dans .env.local.
+[ ] VITE_TELEGRAM_AUTO_SEND=true ajouté.
+[ ] Application reconstruite.
+[ ] ID du groupe saisi dans Paramètres > Alertes.
+[ ] Envoi automatique activé.
+[ ] Test Telegram réussi.
+
+WhatsApp :
+
+[ ] Numéro laissé vide pour choisir le groupe manuellement.
+   OU
+[ ] Numéro international renseigné pour ouvrir directement la conversation.
+[ ] Test WhatsApp réussi.
+[ ] Panne de test partagée.
+
+
+11. RECOMMANDATION FINALE
+--------------------------------------------------------------------------------
+Pour tester immédiatement :
+utiliser le mode direct.
+
+Pour une vraie mise en production :
+utiliser le mode relais.
+
+Pour WhatsApp :
+garder le partage manuel et laisser le champ numéro vide si l'objectif est de
+partager dans un groupe WhatsApp classique.
+
+================================================================================
+Fin du document.

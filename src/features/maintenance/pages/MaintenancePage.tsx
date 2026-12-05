@@ -105,7 +105,7 @@ export default function MaintenancePage() {
       company: db.company,
       reportedBy: db.users.find((user) => user.id === breakdown.userId)?.name,
     })
-    openWhatsAppShare(message)
+    openWhatsAppShare(message, db.company.whatsappRecipient)
   }
 
   const closeBreakdown = (breakdownId: string) => {

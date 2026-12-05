@@ -11,6 +11,9 @@ export const defaultCompany: CompanySettings = {
   receiptPrefix: 'REC',
   defaultAmount: 20000,
   defaultFrequency: 'daily',
+  telegramAlertsEnabled: false,
+  telegramChatId: '',
+  whatsappRecipient: '',
 }
 
 export function createEmptyDatabase(): Database {

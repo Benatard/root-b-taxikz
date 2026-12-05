@@ -4,7 +4,7 @@ import { FiAlertTriangle } from 'react-icons/fi'
 import { useData } from '../../../app/DataProvider'
 import { useToast } from '../../../app/ToastProvider'
 import Modal from '../../../components/ui/Modal'
-import { isTelegramAutoSendEnabled } from '../../../config/env'
+import { isTelegramReady } from '../../../services/breakdown-alerts'
 import { driverName, getVehicleAssignment, vehicleLabel } from '../../../lib/domain'
 import { todayISO } from '../../../lib/format'
 import type { BreakdownSeverity } from '../../../types'
@@ -45,6 +45,8 @@ export default function BreakdownFormModal({
   const { db, reportBreakdown } = useData()
   const { notify } = useToast()
   const [form, setForm] = useState<FormState>(emptyForm)
+  const telegramAlertEnabled =
+    db.company.telegramAlertsEnabled && isTelegramReady(db.company.telegramChatId)
 
   useEffect(() => {
     if (!open) return
@@ -94,7 +96,7 @@ export default function BreakdownFormModal({
         mileage: Number(form.mileage) || 0,
       })
       notify(
-        isTelegramAutoSendEnabled
+        telegramAlertEnabled
           ? 'La panne a été déclarée. L’alerte Telegram est en cours d’envoi.'
           : 'La panne a été déclarée.',
       )
@@ -186,7 +188,7 @@ export default function BreakdownFormModal({
         </div>
         <p className="border border-warning/30 bg-warning/5 p-3 text-xs leading-relaxed text-body dark:text-body-dark">
           Une panne de gravité élevée ou critique place automatiquement le véhicule en maintenance.
-          {isTelegramAutoSendEnabled &&
+          {telegramAlertEnabled &&
             ' Une alerte sera aussi envoyée au groupe Telegram de l’entreprise.'}
         </p>
       </form>

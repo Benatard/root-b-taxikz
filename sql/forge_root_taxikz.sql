@@ -29,10 +29,20 @@ create table if not exists company_settings (
   default_amount numeric(14, 2) not null default 0,
   default_frequency text not null default 'daily'
     check (default_frequency in ('daily', 'weekly', 'monthly', 'custom')),
+  telegram_alerts_enabled boolean not null default false,
+  telegram_chat_id text not null default '',
+  whatsapp_recipient text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint company_settings_singleton check (business_id = 'main')
 );
+
+alter table company_settings
+  add column if not exists telegram_alerts_enabled boolean not null default false;
+alter table company_settings
+  add column if not exists telegram_chat_id text not null default '';
+alter table company_settings
+  add column if not exists whatsapp_recipient text not null default '';
 
 -- ----------------------------------------------------------------------------
 -- 2. COMPTES UTILISATEURS

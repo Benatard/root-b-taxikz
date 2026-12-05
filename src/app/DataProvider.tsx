@@ -904,16 +904,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
           ),
         )
       })
-      enqueueTelegramBreakdownAlert(
-        buildBreakdownAlertMessage({
-          breakdown,
-          vehicle: getVehicle(dbRef.current, breakdown.vehicleId),
-          driver: getDriver(dbRef.current, breakdown.driverId),
-          company: dbRef.current.company,
-          reportedBy: actor.name,
-        }),
-        breakdown.id,
-      )
+      const company = dbRef.current.company
+      if (company.telegramAlertsEnabled) {
+        enqueueTelegramBreakdownAlert(
+          buildBreakdownAlertMessage({
+            breakdown,
+            vehicle: getVehicle(dbRef.current, breakdown.vehicleId),
+            driver: getDriver(dbRef.current, breakdown.driverId),
+            company,
+            reportedBy: actor.name,
+          }),
+          breakdown.id,
+          company.telegramChatId,
+        )
+      }
       return breakdown
     },
     [requireAction, updateDb],

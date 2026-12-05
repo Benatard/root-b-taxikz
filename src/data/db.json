@@ -10,7 +10,10 @@
     "timezone": "Africa/Lubumbashi",
     "receiptPrefix": "REC",
     "defaultAmount": 20000,
-    "defaultFrequency": "daily"
+    "defaultFrequency": "daily",
+    "telegramAlertsEnabled": false,
+    "telegramChatId": "",
+    "whatsappRecipient": ""
   },
   "users": [
     {

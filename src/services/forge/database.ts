@@ -44,6 +44,16 @@ function asNumber(value: unknown, fallback = 0): number {
   return Number.isFinite(number) ? number : fallback
 }
 
+function asBoolean(value: unknown, fallback = false): boolean {
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'string') {
+    const text = value.trim().toLowerCase()
+    if (text === 'true') return true
+    if (text === 'false') return false
+  }
+  return fallback
+}
+
 function asOptionalId(value: unknown): string | undefined {
   const text = asText(value).trim()
   return text || undefined
@@ -282,6 +292,12 @@ function fromCompanyRow(row: Row): CompanySettings {
     receiptPrefix: asText(row.receipt_prefix, defaultCompany.receiptPrefix),
     defaultAmount: asNumber(row.default_amount, defaultCompany.defaultAmount),
     defaultFrequency: asFrequency(row.default_frequency),
+    telegramAlertsEnabled: asBoolean(
+      row.telegram_alerts_enabled,
+      defaultCompany.telegramAlertsEnabled,
+    ),
+    telegramChatId: asText(row.telegram_chat_id, defaultCompany.telegramChatId),
+    whatsappRecipient: asText(row.whatsapp_recipient, defaultCompany.whatsappRecipient),
   }
 }
 
@@ -297,6 +313,9 @@ function toCompanyRow(company: CompanySettings): Row {
     receipt_prefix: company.receiptPrefix,
     default_amount: company.defaultAmount,
     default_frequency: company.defaultFrequency,
+    telegram_alerts_enabled: company.telegramAlertsEnabled,
+    telegram_chat_id: company.telegramChatId,
+    whatsapp_recipient: company.whatsappRecipient,
   }
 }
 
