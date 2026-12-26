@@ -5,9 +5,9 @@ import { useData } from '../../../app/DataProvider'
 import { useToast } from '../../../app/ToastProvider'
 import Modal from '../../../components/ui/Modal'
 import { addDaysISO, toDateInput, todayISO } from '../../../lib/format'
-import { buildDueSchedule, driverName, getDriver, getVehicle, vehicleLabel } from '../../../lib/domain'
+import { appendMissingDues, driverName, dueHorizon, getDriver, getVehicle, vehicleLabel } from '../../../lib/domain'
 import { nextAssignmentNumber, uid } from '../../../lib/ids'
-import type { Assignment, ConditionChange, Due, PaymentFrequency } from '../../../types'
+import type { Assignment, ConditionChange, PaymentFrequency } from '../../../types'
 
 interface AssignmentFormModalProps {
   open: boolean
@@ -208,32 +208,14 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
         createdAt: new Date().toISOString(),
       }
 
+      let generated = 0
       updateDb((draft) => {
         draft.assignments.unshift(newAssignment)
         const vehicle = draft.vehicles.find((item) => item.id === newAssignment.vehicleId)
         if (vehicle && vehicle.status !== 'sold') vehicle.status = 'in_service'
 
-        const drafts = buildDueSchedule(
-          newAssignment,
-          newAssignment.startDate,
-          newAssignment.endDate || addDaysISO(todayISO(), 30),
-        )
-        for (const item of drafts) {
-          const due: Due = {
-            id: uid('due'),
-            assignmentId: newAssignment.id,
-            driverId: newAssignment.driverId,
-            vehicleId: newAssignment.vehicleId,
-            periodStart: item.periodStart,
-            periodEnd: item.periodEnd,
-            dueDate: item.dueDate,
-            expectedAmount: item.expectedAmount,
-            paidAmount: 0,
-            status: 'pending',
-            note: '',
-          }
-          draft.dues.push(due)
-        }
+        // Les échéances suivantes sont ajoutées automatiquement au fil des jours.
+        generated = appendMissingDues(draft, newAssignment, dueHorizon(newAssignment)).length
         draft.audit.unshift({
           id: uid('aud'),
           date: new Date().toISOString(),
@@ -243,10 +225,10 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
           entityId: newAssignment.id,
           oldValue: '',
           newValue: `${newAssignment.number} — ${driverName(getDriver(draft, newAssignment.driverId))} / ${vehicleLabel(getVehicle(draft, newAssignment.vehicleId))}`,
-          reason: `${drafts.length} échéance(s) générée(s)`,
+          reason: `${generated} échéance(s) générée(s)`,
         })
       })
-      notify(`Affectation ${newAssignment.number} créée avec ${buildDueSchedule(newAssignment, newAssignment.startDate, newAssignment.endDate || addDaysISO(todayISO(), 30)).length} échéance(s).`)
+      notify(`Affectation ${newAssignment.number} créée avec ${generated} échéance(s).`)
     }
 
     onClose()

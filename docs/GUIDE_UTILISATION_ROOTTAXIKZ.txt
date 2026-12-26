@@ -320,6 +320,7 @@ Sections et éléments dans l'ordre :
    - Kilométrage (/app/kilometrage)
    - Documents (/app/documents)
 4. Finances
+   - Encaissement rapide (/app/encaissement)
    - Versements (/app/versements)
    - Dettes & impayés (/app/dettes)
    - Dépenses (/app/depenses)
@@ -694,7 +695,8 @@ Effets :
 - statut actif ;
 - historique des conditions initialisé ;
 - véhicule passé en service ;
-- échéances générées automatiquement ;
+- échéances générées automatiquement jusqu'à aujourd'hui + 30 jours (sans
+  dépasser la date de fin) ;
 - audit "Création affectation".
 
 8.4 Génération des échéances
@@ -709,6 +711,17 @@ Le montant attendu est le montant de l'affectation.
 La dernière période peut dépasser la date de fin du contrat.
 La génération est limitée à 2 000 échéances.
 
+Génération automatique :
+- les échéances sont créées 30 jours à l'avance, jamais au-delà de la date de
+  fin du contrat ;
+- à chaque ouverture de l'application par un Propriétaire ou un Gestionnaire,
+  puis toutes les heures tant que la page reste ouverte, les affectations
+  actives reçoivent les échéances manquantes ;
+- la génération avance uniquement après la dernière échéance existante : elle ne
+  recrée jamais de périodes passées ;
+- chaque passage qui crée des échéances est tracé dans l'audit
+  "Génération automatique échéances".
+
 8.5 Modifier une affectation
 Les modifications possibles :
 - changer le chauffeur, le véhicule, les dates, le montant, la fréquence,
@@ -718,10 +731,12 @@ Les modifications possibles :
 - les échéances déjà générées ne sont pas recalculées.
 
 8.6 Générer les échéances manuellement
-Action disponible sur un contrat actif.
+Action de secours, disponible sur un contrat actif : la génération est
+normalement automatique.
 La cible est la date de fin si elle est proche, sinon aujourd'hui + 30 jours.
-Seules les échéances manquantes sont créées.
-Message : "Échéances générées jusqu'au {date}.".
+Seules les échéances manquantes après la dernière échéance existante sont créées.
+Messages : "{n} échéance(s) générée(s) jusqu'au {date}." ou "Les échéances sont
+déjà à jour jusqu'au {date}.".
 
 8.7 Terminer une affectation
 Bouton "Terminer" sur un contrat actif.
@@ -733,8 +748,11 @@ Effets :
 - date de fin mise à jour ;
 - motif enregistré dans les notes ;
 - véhicule repassé en Disponible s'il était En service ;
+- les échéances qui commencent après la date de fin et n'ont reçu aucun
+  versement passent en Annulé, avec la note "Affectation terminée le {date}" ;
 - audit "Fin affectation".
-Les échéances déjà générées restent consultables dans les dettes.
+Les échéances partiellement payées après la date de fin sont conservées.
+Les autres échéances restent consultables dans les dettes.
 
 8.8 Fiche détaillée
 Affiche :
@@ -749,7 +767,7 @@ Affiche :
 
 8.9 Points d'attention
 - Il n'existe pas d'action d'annulation de contrat.
-- Les échéances futures ne sont pas supprimées à la fin du contrat.
+- Les échéances futures sans versement sont annulées à la fin du contrat.
 - La date de fin préremplie est la date du contrat, pas la date du jour.
 
 --------------------------------------------------------------------------------
@@ -790,8 +808,9 @@ Le formulaire peut s'ouvrir depuis :
 
 Champs :
 - Affectation obligatoire, parmi les affectations actives ;
-- Échéance à régler obligatoire, parmi les échéances non annulées avec un reste ;
-- Montant reçu obligatoire, ne peut pas dépasser le reste ;
+- Commencer par l'échéance : par défaut la plus ancienne avec un reste ;
+- Montant reçu obligatoire, ne peut pas dépasser le total restant dû de
+  l'affectation ;
 - Mode de paiement ;
 - Date du versement ;
 - Référence ;
@@ -799,10 +818,17 @@ Champs :
 
 Informations affichées pour l'échéance : période, attendu, payé, reste, statut.
 
+Répartition automatique :
+Si le montant dépasse le reste de l'échéance choisie, le surplus solde les
+autres échéances de la plus ancienne à la plus récente. Un encadré
+"Répartition automatique sur {n} échéances" montre le détail avant validation.
+
 Effets :
 - un numéro de reçu est généré au format PREFIX-AAAA-0001 ;
-- le montant payé de l'échéance est augmenté ;
-- l'échéance passe à Payé ou Partiel ;
+- pour un versement réparti, une ligne est créée par échéance : PREFIX-AAAA-0001,
+  PREFIX-AAAA-0001/2, PREFIX-AAAA-0001/3... ;
+- le montant payé de chaque échéance concernée est augmenté ;
+- chaque échéance passe à Payé ou Partiel ;
 - un reçu imprimable est disponible ;
 - audit "Enregistrement versement".
 
@@ -813,11 +839,11 @@ Le reçu contient :
 - la date ;
 - le chauffeur ;
 - le véhicule ;
-- la période ;
+- la période, ou le détail des périodes pour un versement réparti ;
 - le mode de paiement ;
 - la référence ;
-- le montant reçu ;
-- le reste à payer ;
+- le montant reçu (total du versement) ;
+- le reste à payer sur les échéances concernées ;
 - les zones de signature et de cachet.
 
 Si le navigateur bloque les fenêtres pop-up, aucun message n'est affiché.
@@ -829,7 +855,32 @@ Reçu, Date, Chauffeur, Véhicule, Période, Montant, Mode, Référence.
 9.5 Points d'attention
 - Aucune modification ni annulation de versement n'est proposée.
 - Les cartes KPI portent sur tous les versements, pas seulement sur les filtres.
-- Le montant est plafonné au reste dû.
+- Le montant est plafonné au total restant dû de l'affectation.
+- Un versement réparti sort sur un seul reçu, quelle que soit la ligne imprimée.
+
+9.6 Encaissement rapide
+Page : /app/encaissement
+Accès : menu Finances > "Encaissement rapide", ou bouton "Encaissement rapide"
+de la page Versements.
+
+Liste des affectations actives qui ont un montant dû aujourd'hui ou des retards,
+les plus gros montants en premier. La case "Afficher toutes les affectations"
+montre aussi les chauffeurs à jour.
+
+Cartes : Attendu aujourd'hui, Encaissé aujourd'hui, Retards à récupérer,
+Chauffeurs à voir.
+
+Colonnes : Chauffeur (plaque et numéro d'affectation), Aujourd'hui, Retards,
+À encaisser, Montant reçu, Mode, Action.
+
+Utilisation :
+1. Choisir le mode de paiement par défaut en haut de la liste.
+2. Sur la ligne du chauffeur, le montant proposé correspond au jour et aux
+   retards. Le corriger si le chauffeur donne un autre montant.
+3. Cliquer sur "Encaisser" ou appuyer sur Entrée.
+Le montant est réparti automatiquement de l'échéance la plus ancienne à la plus
+récente (voir 9.2). Après l'encaissement, la ligne affiche le montant reçu et un
+bouton pour imprimer le reçu.
 
 --------------------------------------------------------------------------------
 10. DETTES ET IMPAYES
@@ -1778,8 +1829,9 @@ Le véhicule possède un historique. Le passer en Vendu ou Immobilisé au lieu d
 le supprimer.
 
 23.7 Les échéances ne changent pas après modification d'une affectation
-Les échéances existantes ne sont pas recalculées. Utiliser "Générer les échéances"
-pour créer les manquantes, ou annuler les échéances erronées si autorisé.
+Les échéances existantes ne sont pas recalculées. Les nouvelles échéances,
+générées automatiquement, prennent le nouveau montant. Annuler les échéances
+erronées si autorisé.
 
 23.8 Une échéance partiellement payée est en retard
 C'est le comportement normal : une échéance échue partiellement payée est classée
@@ -1832,8 +1884,13 @@ R : Le statut En retard est prioritaire sur Partiel lorsque la date d'échéance
 passée.
 
 Q : Pourquoi les échéances ne sont pas mises à jour après changement de montant ?
-R : Les échéances déjà générées conservent leurs valeurs. Il faut générer les
-manquantes ou les annuler si nécessaire.
+R : Les échéances déjà générées conservent leurs valeurs. Les suivantes, créées
+automatiquement, prennent le nouveau montant. Annuler les anciennes si nécessaire.
+
+Q : Un chauffeur paie plusieurs jours d'un coup, comment faire ?
+R : Saisir le montant total dans "Enregistrer un versement" ou dans
+"Encaissement rapide" : il est réparti automatiquement sur ses échéances, de la
+plus ancienne à la plus récente, avec un seul reçu.
 
 Q : Pourquoi le GPS ne fonctionne-t-il pas sur mon téléphone en réseau local ?
 R : La géolocalisation exige HTTPS ou localhost. Une adresse IP locale en HTTP est

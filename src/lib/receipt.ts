@@ -1,5 +1,13 @@
 import type { Database, Payment } from '../types'
-import { driverName, getDriver, getVehicle, methodLabels, vehicleLabel } from './domain'
+import {
+  driverName,
+  formatPeriodLabel,
+  getDriver,
+  getVehicle,
+  methodLabels,
+  receiptBase,
+  vehicleLabel,
+} from './domain'
 import { formatDateTime, formatMoney } from './format'
 
 function escapeHtml(value: string): string {
@@ -10,7 +18,17 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;')
 }
 
-export function openReceipt(payment: Payment, db: Database): void {
+/**
+ * Imprime un reçu. Un versement réparti sur plusieurs échéances (même numéro de
+ * base) est passé en tableau et sort sur un seul reçu avec le détail des périodes.
+ */
+export function openReceipt(input: Payment | Payment[], db: Database): void {
+  const group = Array.isArray(input) ? input : [input]
+  if (group.length === 0) return
+  const payment = group[0]
+  const receiptNumber = group.length > 1 ? receiptBase(payment.receiptNumber) : payment.receiptNumber
+  const total = group.reduce((sum, item) => sum + item.amount, 0)
+  const remainingAfter = group.reduce((sum, item) => sum + item.remainingAfter, 0)
   const driver = getDriver(db, payment.driverId)
   const vehicle = getVehicle(db, payment.vehicleId)
   const company = db.company
@@ -18,11 +36,11 @@ export function openReceipt(payment: Payment, db: Database): void {
   if (!win) return
 
   const rows = [
-    ['Reçu n°', payment.receiptNumber],
+    ['Reçu n°', receiptNumber],
     ['Date', formatDateTime(payment.date)],
     ['Chauffeur', driverName(driver)],
     ['Véhicule', vehicleLabel(vehicle)],
-    ['Période', payment.periodLabel],
+    ...(group.length === 1 ? [['Période', formatPeriodLabel(payment.periodLabel)]] : []),
     ['Mode de paiement', methodLabels[payment.method]],
     ['Référence', payment.reference || '—'],
   ]
@@ -31,7 +49,7 @@ export function openReceipt(payment: Payment, db: Database): void {
 <html lang="fr">
 <head>
 <meta charset="utf-8" />
-<title>Reçu ${escapeHtml(payment.receiptNumber)}</title>
+<title>Reçu ${escapeHtml(receiptNumber)}</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; padding: 32px; font-family: 'Segoe UI', Arial, sans-serif; color: #121723; background: #fff; }
@@ -47,6 +65,8 @@ export function openReceipt(payment: Payment, db: Database): void {
   td { padding: 10px 0; border-bottom: 1px solid #eef1f7; font-size: 13px; vertical-align: top; }
   td:first-child { color: #788293; width: 42%; }
   td:last-child { text-align: right; font-weight: 600; }
+  table.detail { margin-top: 12px; }
+  table.detail td:first-child { color: #121723; }
   .amount { margin-top: 26px; background: #f4f6fd; border: 1px solid #dbe3fb; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; }
   .amount span { font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: #4A6CF7; font-weight: 700; }
   .amount strong { font-size: 24px; }
@@ -70,7 +90,7 @@ export function openReceipt(payment: Payment, db: Database): void {
       </div>
       <div class="title">
         <h1>Reçu de versement</h1>
-        <p>${escapeHtml(payment.receiptNumber)}</p>
+        <p>${escapeHtml(receiptNumber)}</p>
       </div>
     </div>
     <table>
@@ -81,13 +101,26 @@ export function openReceipt(payment: Payment, db: Database): void {
         )
         .join('')}
     </table>
+    ${
+      group.length > 1
+        ? `<table class="detail">
+      <tr><td colspan="2"><strong>Répartition sur ${group.length} échéances</strong></td></tr>
+      ${group
+        .map(
+          (item) =>
+            `<tr><td>${escapeHtml(formatPeriodLabel(item.periodLabel))}</td><td>${escapeHtml(formatMoney(item.amount, company.currency))}</td></tr>`,
+        )
+        .join('')}
+    </table>`
+        : ''
+    }
     <div class="amount">
       <span>Montant reçu</span>
-      <strong>${escapeHtml(formatMoney(payment.amount, company.currency))}</strong>
+      <strong>${escapeHtml(formatMoney(total, company.currency))}</strong>
     </div>
     <p class="note">
-      Reste à payer après ce versement :
-      <strong>${escapeHtml(formatMoney(payment.remainingAfter, company.currency))}</strong>.
+      Reste à payer sur ${group.length > 1 ? 'ces échéances' : 'cette échéance'} après ce versement :
+      <strong>${escapeHtml(formatMoney(remainingAfter, company.currency))}</strong>.
       ${payment.note ? `<br />Note : ${escapeHtml(payment.note)}` : ''}
     </p>
     <div class="sign">

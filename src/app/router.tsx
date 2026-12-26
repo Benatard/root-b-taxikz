@@ -18,6 +18,7 @@ import MileagePage from '../features/mileage/pages/MileagePage'
 import NotFoundPage from '../features/misc/pages/NotFoundPage'
 import NotificationsPage from '../features/notifications/pages/NotificationsPage'
 import PaymentsPage from '../features/payments/pages/PaymentsPage'
+import QuickCollectionPage from '../features/payments/pages/QuickCollectionPage'
 import ReportsPage from '../features/reports/pages/ReportsPage'
 import SettingsPage from '../features/settings/pages/SettingsPage'
 import TreasuryPage from '../features/treasury/pages/TreasuryPage'
@@ -78,6 +79,14 @@ export default function AppRoutes() {
             element={
               <RequireModule module="payments">
                 <PaymentsPage />
+              </RequireModule>
+            }
+          />
+          <Route
+            path="encaissement"
+            element={
+              <RequireModule module="payments">
+                <QuickCollectionPage />
               </RequireModule>
             }
           />

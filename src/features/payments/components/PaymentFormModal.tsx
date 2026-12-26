@@ -6,9 +6,11 @@ import { useToast } from '../../../app/ToastProvider'
 import Modal from '../../../components/ui/Modal'
 import { DueBadge } from '../../../components/ui/StatusBadge'
 import {
+  allocateAmount,
   driverName,
   dueRemaining,
   getDriver,
+  getOpenDues,
   getVehicle,
   resolveDueStatus,
   vehicleLabel,
@@ -19,7 +21,7 @@ import type { Payment, PaymentMethod } from '../../../types'
 interface PaymentFormModalProps {
   open: boolean
   onClose: () => void
-  onRecorded?: (payment: Payment) => void
+  onRecorded?: (payments: Payment[]) => void
   initialAssignmentId?: string
 }
 
@@ -61,20 +63,28 @@ export default function PaymentFormModal({
     [db.assignments],
   )
 
-  const dues = useMemo(
-    () =>
-      db.dues
-        .filter(
-          (due) =>
-            due.assignmentId === form.assignmentId &&
-            due.status !== 'waived' &&
-            dueRemaining(due) > 0,
-        )
-        .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
-    [db.dues, form.assignmentId],
-  )
+  const dues = useMemo(() => getOpenDues(db, form.assignmentId), [db, form.assignmentId])
 
   const selectedDue = dues.find((due) => due.id === form.dueId)
+  const totalOpen = dues.reduce((total, due) => total + dueRemaining(due), 0)
+  const amountValue = Number(form.amount)
+  const preview = useMemo(
+    () =>
+      Number.isFinite(amountValue) && amountValue > 0
+        ? allocateAmount(dues, amountValue, form.dueId || undefined)
+        : null,
+    [dues, amountValue, form.dueId],
+  )
+
+  // Préremplit l'échéance la plus ancienne et son reste dû pour une affectation.
+  const initialFor = (assignmentId: string): Pick<FormState, 'assignmentId' | 'dueId' | 'amount'> => {
+    const first = assignmentId ? getOpenDues(db, assignmentId)[0] : undefined
+    return {
+      assignmentId,
+      dueId: first?.id ?? '',
+      amount: first ? String(dueRemaining(first)) : '',
+    }
+  }
 
   useEffect(() => {
     if (!open) return
@@ -82,28 +92,10 @@ export default function PaymentFormModal({
       initialAssignmentId && assignments.some((assignment) => assignment.id === initialAssignmentId)
         ? initialAssignmentId
         : assignments[0]?.id ?? ''
-    setForm({ ...emptyForm, date: todayISO(), assignmentId })
-  }, [open, initialAssignmentId, assignments])
-
-  useEffect(() => {
-    if (!form.assignmentId) return
-    const first = db.dues
-      .filter(
-        (due) =>
-          due.assignmentId === form.assignmentId &&
-          due.status !== 'waived' &&
-          dueRemaining(due) > 0,
-      )
-      .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0]
-    setForm((current) => {
-      if (current.dueId && dues.some((due) => due.id === current.dueId)) return current
-      return {
-        ...current,
-        dueId: first?.id ?? '',
-        amount: first ? String(dueRemaining(first)) : '',
-      }
-    })
-  }, [form.assignmentId, db.dues, dues])
+    setForm({ ...emptyForm, date: todayISO(), ...initialFor(assignmentId) })
+    // Réinitialisation uniquement à l'ouverture, pas à chaque synchronisation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initialAssignmentId])
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((current) => ({ ...current, [key]: value }))
@@ -114,34 +106,41 @@ export default function PaymentFormModal({
     setForm((current) => ({
       ...current,
       dueId,
-      amount: due ? String(dueRemaining(due)) : '',
+      amount: due ? String(dueRemaining(due)) : current.amount,
     }))
   }
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
     if (!form.assignmentId) return notify('Sélectionnez une affectation.', 'error')
-    if (!form.dueId) return notify('Sélectionnez une échéance.', 'error')
+    if (dues.length === 0) return notify('Aucune échéance à régler pour cette affectation.', 'error')
     const amount = Number(form.amount)
     if (!Number.isFinite(amount) || amount <= 0) {
       return notify('Le montant doit être supérieur à zéro.', 'error')
     }
-    if (selectedDue && amount > dueRemaining(selectedDue)) {
-      return notify('Le montant dépasse le reste dû de cette échéance.', 'error')
+    if (amount > totalOpen) {
+      return notify(
+        `Le montant dépasse le total restant dû (${formatMoney(totalOpen, db.company.currency)}).`,
+        'error',
+      )
     }
 
     try {
-      const payment = recordPayment({
+      const payments = recordPayment({
         assignmentId: form.assignmentId,
-        dueId: form.dueId,
+        dueId: form.dueId || undefined,
         amount,
         method: form.method,
         reference: form.reference.trim(),
         note: form.note.trim(),
         date: form.date,
       })
-      notify(`Versement enregistré — reçu ${payment.receiptNumber}.`)
-      onRecorded?.(payment)
+      notify(
+        payments.length > 1
+          ? `Versement enregistré — reçu ${payments[0].receiptNumber}, réparti sur ${payments.length} échéances.`
+          : `Versement enregistré — reçu ${payments[0].receiptNumber}.`,
+      )
+      onRecorded?.(payments)
       onClose()
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Versement impossible.', 'error')
@@ -153,7 +152,7 @@ export default function PaymentFormModal({
       open={open}
       onClose={onClose}
       title="Enregistrer un versement"
-      subtitle="Sélectionnez l’échéance, le montant reçu et le mode de paiement."
+      subtitle="Saisissez le montant reçu : il solde d’abord l’échéance choisie, puis les plus anciennes."
       size="lg"
       footer={
         <>
@@ -174,7 +173,10 @@ export default function PaymentFormModal({
             <select
               className="input-root"
               value={form.assignmentId}
-              onChange={(event) => set('assignmentId', event.target.value)}
+              onChange={(event) => {
+                const next = initialFor(event.target.value)
+                setForm((current) => ({ ...current, ...next }))
+              }}
             >
               <option value="">Sélectionner une affectation</option>
               {assignments.map((assignment) => {
@@ -189,9 +191,9 @@ export default function PaymentFormModal({
             </select>
           </div>
           <div>
-            <label className="label-root">Échéance à régler *</label>
+            <label className="label-root">Commencer par l’échéance</label>
             <select className="input-root" value={form.dueId} onChange={(event) => onDueChange(event.target.value)}>
-              <option value="">Sélectionner une échéance</option>
+              <option value="">La plus ancienne d’abord</option>
               {dues.map((due) => (
                 <option key={due.id} value={due.id}>
                   {formatDate(due.dueDate)} — reste {formatMoney(dueRemaining(due), db.company.currency)}
@@ -219,6 +221,32 @@ export default function PaymentFormModal({
           </div>
         )}
 
+        {preview && preview.allocations.length > 1 && (
+          <div className="border border-success/30 bg-success/5 p-4">
+            <p className="text-xs font-bold text-dark dark:text-white">
+              Répartition automatique sur {preview.allocations.length} échéances
+            </p>
+            <ul className="mt-2 space-y-1 text-xs text-body dark:text-body-dark">
+              {preview.allocations.map(({ due, amount }) => (
+                <li key={due.id} className="flex justify-between gap-3">
+                  <span>
+                    {formatDate(due.periodStart)} → {formatDate(due.periodEnd)}
+                  </span>
+                  <strong className="text-dark dark:text-white">
+                    {formatMoney(amount, db.company.currency)}
+                    {amount < dueRemaining(due) ? ' (partiel)' : ''}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {preview && preview.leftover > 0 && (
+          <p className="text-xs font-semibold text-danger">
+            {formatMoney(preview.leftover, db.company.currency)} de trop : le montant dépasse le total restant dû.
+          </p>
+        )}
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="label-root">Montant reçu ({db.company.currency}) *</label>
@@ -227,8 +255,11 @@ export default function PaymentFormModal({
               className="input-root"
               value={form.amount}
               onChange={(event) => set('amount', event.target.value)}
-              max={selectedDue ? dueRemaining(selectedDue) : undefined}
+              max={totalOpen || undefined}
             />
+            <p className="mt-1 text-[11px] text-body dark:text-body-dark">
+              Total restant dû : {formatMoney(totalOpen, db.company.currency)}
+            </p>
           </div>
           <div>
             <label className="label-root">Mode de paiement</label>

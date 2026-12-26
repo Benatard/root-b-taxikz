@@ -114,8 +114,12 @@ export default function AssignmentsPage() {
       ? assignment.endDate
       : addDaysISO(todayISO(), 30)
     try {
-      generateDues(assignment.id, target)
-      notify(`Échéances générées jusqu’au ${formatDate(target)}.`)
+      const added = generateDues(assignment.id, target)
+      notify(
+        added > 0
+          ? `${added} échéance(s) générée(s) jusqu’au ${formatDate(target)}.`
+          : `Les échéances sont déjà à jour jusqu’au ${formatDate(target)}.`,
+      )
       setDetailOpen(false)
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Génération impossible.', 'error')

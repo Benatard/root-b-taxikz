@@ -27,6 +27,7 @@ import {
   getTopVehicles,
   resolveDueStatus,
   vehicleLabel,
+  formatPeriodLabel,
 } from '../../../lib/domain'
 import { formatDate, formatMoney, formatNumber } from '../../../lib/format'
 import { canAccessModule } from '../../../lib/permissions'
@@ -306,7 +307,7 @@ export default function DashboardPage() {
                           </td>
                           <td className="text-sm font-semibold">{driverName(driver)}</td>
                           <td className="text-xs text-body dark:text-body-dark">
-                            {payment.periodLabel}
+                            {formatPeriodLabel(payment.periodLabel)}
                           </td>
                           <td>
                             <Badge tone="info">{payment.method === 'cash' ? 'Espèces' : payment.method === 'mobile' ? 'Mobile' : payment.method === 'transfer' ? 'Virement' : 'Autre'}</Badge>

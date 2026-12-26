@@ -30,6 +30,7 @@ import {
   localMonthKey,
   resolveDueStatus,
   vehicleLabel,
+  getReceiptGroup,
 } from '../../../lib/domain'
 import { formatDate, formatMoney, formatNumber } from '../../../lib/format'
 import { can } from '../../../lib/permissions'
@@ -267,7 +268,7 @@ export default function DriverSpacePage() {
                       <div className="flex justify-end">
                         <button
                           type="button"
-                          onClick={() => openReceipt(payment, db)}
+                          onClick={() => openReceipt(getReceiptGroup(db, payment), db)}
                           className="btn-icon"
                           title="Imprimer le reçu"
                         >

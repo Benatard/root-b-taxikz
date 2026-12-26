@@ -21,6 +21,7 @@ import type {
   Vehicle,
   VehicleStatus,
 } from '../types'
+import { uid } from './ids'
 
 export function pad2(value: number): string {
   return String(value).padStart(2, '0')
@@ -340,6 +341,114 @@ export function buildDueSchedule(
   return drafts
 }
 
+/** Nombre de jours d'échéances générées à l'avance pour une affectation active. */
+export const DUE_HORIZON_DAYS = 30
+
+export function addDaysKey(day: string, days: number): string {
+  const date = new Date(`${localDayKey(day)}T00:00:00`)
+  date.setDate(date.getDate() + days)
+  return localDayKey(date)
+}
+
+/** Date limite de génération : aujourd'hui + horizon, sans dépasser la fin du contrat. */
+export function dueHorizon(assignment: Assignment, today = localDayKey(new Date())): string {
+  const horizon = addDaysKey(today, DUE_HORIZON_DAYS)
+  const end = assignment.endDate ? localDayKey(assignment.endDate) : ''
+  return end && end < horizon ? end : horizon
+}
+
+/**
+ * Ajoute dans `db` les échéances manquantes d'une affectation jusqu'à `until`.
+ * La génération avance uniquement après la dernière échéance existante : elle ne
+ * recrée jamais de périodes passées (par exemple après un changement de fréquence).
+ */
+export function appendMissingDues(db: Database, assignment: Assignment, until: string): Due[] {
+  const own = db.dues.filter((due) => due.assignmentId === assignment.id)
+  const existingDates = new Set(own.map((due) => localDayKey(due.dueDate)))
+  const lastEnd = own.reduce(
+    (max, due) => (localDayKey(due.periodEnd) > max ? localDayKey(due.periodEnd) : max),
+    '',
+  )
+  const added: Due[] = []
+  for (const item of buildDueSchedule(assignment, assignment.startDate, until)) {
+    if (lastEnd && item.periodStart <= lastEnd) continue
+    if (existingDates.has(item.dueDate)) continue
+    const due: Due = {
+      id: uid('due'),
+      assignmentId: assignment.id,
+      driverId: assignment.driverId,
+      vehicleId: assignment.vehicleId,
+      periodStart: item.periodStart,
+      periodEnd: item.periodEnd,
+      dueDate: item.dueDate,
+      expectedAmount: item.expectedAmount,
+      paidAmount: 0,
+      status: 'pending',
+      note: '',
+    }
+    db.dues.push(due)
+    existingDates.add(item.dueDate)
+    added.push(due)
+  }
+  return added
+}
+
+/** Échéances d'une affectation qui restent à payer, de la plus ancienne à la plus récente. */
+export function getOpenDues(db: Database, assignmentId: ID): Due[] {
+  return db.dues
+    .filter((due) => due.assignmentId === assignmentId && dueRemaining(due) > 0)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+}
+
+export interface DueAllocation {
+  due: Due
+  amount: number
+}
+
+/**
+ * Répartit un montant sur les échéances ouvertes : d'abord `firstDueId` s'il est
+ * donné, puis les autres de la plus ancienne à la plus récente.
+ */
+export function allocateAmount(
+  openDues: Due[],
+  amount: number,
+  firstDueId?: ID,
+): { allocations: DueAllocation[]; leftover: number } {
+  const ordered = firstDueId
+    ? [
+        ...openDues.filter((due) => due.id === firstDueId),
+        ...openDues.filter((due) => due.id !== firstDueId),
+      ]
+    : openDues
+  const allocations: DueAllocation[] = []
+  let left = amount
+  for (const due of ordered) {
+    if (left <= 0) break
+    const applied = Math.min(left, dueRemaining(due))
+    if (applied <= 0) continue
+    allocations.push({ due, amount: applied })
+    left -= applied
+  }
+  return { allocations, leftover: Math.max(0, left) }
+}
+
+/** Corrige l'ancien libellé de période enregistré avec une flèche mal encodée. */
+export function formatPeriodLabel(label: string): string {
+  return label.replace(/â†’/g, '→')
+}
+
+/** Numéro de reçu commun à un versement réparti sur plusieurs échéances (RT-2026-0012/2 → RT-2026-0012). */
+export function receiptBase(receiptNumber: string): string {
+  return receiptNumber.split('/')[0]
+}
+
+export function getReceiptGroup(db: Database, payment: Payment): Payment[] {
+  const base = receiptBase(payment.receiptNumber)
+  return db.payments
+    .filter((item) => receiptBase(item.receiptNumber) === base)
+    .sort((a, b) => a.receiptNumber.localeCompare(b.receiptNumber, undefined, { numeric: true }))
+}
+
 export interface TreasuryItem {
   id: string
   date: string
@@ -365,7 +474,7 @@ export function getTreasuryEntries(db: Database): TreasuryItem[] {
       amount: payment.amount,
       method: payment.method,
       reference: payment.receiptNumber,
-      description: `${driverName(driver)} · ${payment.periodLabel}`,
+      description: `${driverName(driver)} · ${formatPeriodLabel(payment.periodLabel)}`,
       source: 'payment',
     })
   }

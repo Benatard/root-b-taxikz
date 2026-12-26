@@ -29,9 +29,14 @@ import { can } from '../lib/permissions'
 import type { ActionKey } from '../lib/permissions'
 import {
   advanceBalance,
-  buildDueSchedule,
+  allocateAmount,
+  appendMissingDues,
   driverName,
+  DUE_HORIZON_DAYS,
+  dueHorizon,
+  dueRemaining,
   getDriver,
+  getOpenDues,
   getVehicle,
   localDayKey,
   vehicleLabel,
@@ -45,7 +50,6 @@ import type {
   CashSession,
   Database,
   Document,
-  Due,
   Expense,
   ExpenseCategory,
   ID,
@@ -63,7 +67,8 @@ import type {
 
 export interface NewPaymentInput {
   assignmentId: ID
-  dueId: ID
+  /** Échéance à solder en premier ; le reste du montant va aux plus anciennes. */
+  dueId?: ID
   amount: number
   method: PaymentMethod
   reference: string
@@ -194,10 +199,12 @@ interface DataContextValue {
     newValue: string,
     reason: string,
   ) => void
-  recordPayment: (input: NewPaymentInput) => Payment
+  /** Un versement réparti sur plusieurs échéances crée une ligne par échéance. */
+  recordPayment: (input: NewPaymentInput) => Payment[]
   generateDues: (assignmentId: ID, untilDate: string) => number
   waiveDue: (dueId: ID, reason: string) => void
-  endAssignment: (assignmentId: ID, endDate: string, reason: string) => void
+  /** Renvoie le nombre d'échéances futures annulées. */
+  endAssignment: (assignmentId: ID, endDate: string, reason: string) => number
   addExpense: (input: NewExpenseInput) => void
   createAdvance: (input: NewAdvanceInput) => void
   repayAdvance: (input: NewRepaymentInput) => void
@@ -447,6 +454,54 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [applyDb, enqueueSync],
   )
 
+  // Génération automatique : à l'ouverture puis toutes les heures, chaque affectation
+  // active reçoit ses échéances jusqu'à aujourd'hui + l'horizon (sans dépasser la fin).
+  const canAutoGenerate = Boolean(
+    currentUser &&
+      (can(currentUser.role, 'assignments.manage') || can(currentUser.role, 'payments.record')),
+  )
+  const autoUserId = currentUser?.id ?? ''
+
+  useEffect(() => {
+    if (!isReady || !canAutoGenerate) return
+
+    const topUp = () => {
+      const current = dbRef.current
+      const today = localDayKey(new Date())
+      const pending = current.assignments.filter((assignment) => {
+        if (assignment.status !== 'active') return false
+        const probe = { ...current, dues: current.dues.filter((due) => due.assignmentId === assignment.id) }
+        return appendMissingDues(probe, assignment, dueHorizon(assignment, today)).length > 0
+      })
+      if (pending.length === 0) return
+
+      updateDb((draft) => {
+        let added = 0
+        for (const { id } of pending) {
+          const assignment = draft.assignments.find((item) => item.id === id)
+          if (!assignment || assignment.status !== 'active') continue
+          added += appendMissingDues(draft, assignment, dueHorizon(assignment, today)).length
+        }
+        if (added === 0) return
+        draft.audit.unshift(
+          makeAudit(
+            autoUserId,
+            'Génération automatique échéances',
+            'Affectation',
+            '',
+            '',
+            `${added} échéance(s) sur ${pending.length} affectation(s)`,
+            `Génération automatique jusqu’à J+${DUE_HORIZON_DAYS}`,
+          ),
+        )
+      })
+    }
+
+    topUp()
+    const timer = window.setInterval(topUp, 60 * 60 * 1000)
+    return () => window.clearInterval(timer)
+  }, [isReady, canAutoGenerate, autoUserId, updateDb])
+
   const resetDb = useCallback(() => {
     requireAction('data.reset')
     const next = createEmptyDatabase()
@@ -550,137 +605,101 @@ export function DataProvider({ children }: { children: ReactNode }) {
   )
 
   const recordPayment = useCallback(
-    (input: NewPaymentInput) => {
+    (input: NewPaymentInput): Payment[] => {
       const actor = requireAction('payments.record')
       if (!Number.isFinite(input.amount) || input.amount <= 0) {
         throw new Error('Le montant reçu doit être supérieur à zéro.')
       }
 
-      const assignment = db.assignments.find((item) => item.id === input.assignmentId)
-      if (!assignment) throw new Error('Affectation introuvable.')
-      const due = db.dues.find((item) => item.id === input.dueId)
-      if (!due) throw new Error('Sélectionnez une échéance à régler.')
-      if (due.status === 'waived') throw new Error('Cette échéance a été annulée.')
-
-      const remaining = Math.max(0, due.expectedAmount - due.paidAmount)
-      if (remaining <= 0) throw new Error('Cette échéance est déjà entièrement payée.')
-      const amount = Math.min(input.amount, remaining)
-
-      const payment: Payment = {
-        id: uid('pay'),
-        receiptNumber: nextReceiptNumber(db.payments, db.company.receiptPrefix),
-        assignmentId: assignment.id,
-        dueId: due.id,
-        driverId: due.driverId,
-        vehicleId: due.vehicleId,
-        date: input.date || new Date().toISOString(),
-        periodLabel: `${due.periodStart} â†’ ${due.periodEnd}`,
-        expectedAmount: due.expectedAmount,
-        amount,
-        remainingAfter: Math.max(0, remaining - amount),
-        method: input.method,
-        receivedBy: actor.id,
-        reference: input.reference,
-        note: input.note,
-      }
-
+      let created: Payment[] = []
       updateDb((draft) => {
-        const draftAssignment = draft.assignments.find((item) => item.id === input.assignmentId)
-        if (!draftAssignment) throw new Error('Affectation introuvable.')
-        const draftDue = draft.dues.find((item) => item.id === input.dueId)
-        if (!draftDue) throw new Error('Sélectionnez une échéance à régler.')
-        if (draftDue.status === 'waived') throw new Error('Cette échéance a été annulée.')
-
-        const draftRemaining = Math.max(0, draftDue.expectedAmount - draftDue.paidAmount)
-        if (draftRemaining <= 0) throw new Error('Cette échéance est déjà entièrement payée.')
-        const applied = Math.min(payment.amount, draftRemaining)
-        const appliedPayment: Payment = {
-          ...payment,
-          amount: applied,
-          remainingAfter: Math.max(0, draftRemaining - applied),
+        const assignment = draft.assignments.find((item) => item.id === input.assignmentId)
+        if (!assignment) throw new Error('Affectation introuvable.')
+        const openDues = getOpenDues(draft, assignment.id)
+        if (openDues.length === 0) throw new Error('Aucune échéance à régler pour cette affectation.')
+        if (input.dueId && !openDues.some((due) => due.id === input.dueId)) {
+          throw new Error('Cette échéance est déjà réglée ou annulée.')
         }
 
-        draft.payments.unshift(appliedPayment)
-        draftDue.paidAmount += applied
-        draftDue.status = draftDue.paidAmount >= draftDue.expectedAmount ? 'paid' : 'partial'
+        const { allocations, leftover } = allocateAmount(openDues, input.amount, input.dueId)
+        if (leftover > 0) {
+          const totalOpen = openDues.reduce((total, due) => total + dueRemaining(due), 0)
+          throw new Error(
+            `Le montant dépasse le total restant dû (${totalOpen} ${draft.company.currency}).`,
+          )
+        }
 
+        const base = nextReceiptNumber(draft.payments, draft.company.receiptPrefix)
+        const date = input.date || new Date().toISOString()
+        created = allocations.map(({ due, amount }, index) => {
+          const remaining = dueRemaining(due)
+          const payment: Payment = {
+            id: uid('pay'),
+            receiptNumber: index === 0 ? base : `${base}/${index + 1}`,
+            assignmentId: assignment.id,
+            dueId: due.id,
+            driverId: due.driverId,
+            vehicleId: due.vehicleId,
+            date,
+            periodLabel: `${due.periodStart} → ${due.periodEnd}`,
+            expectedAmount: due.expectedAmount,
+            amount,
+            remainingAfter: Math.max(0, remaining - amount),
+            method: input.method,
+            receivedBy: actor.id,
+            reference: input.reference,
+            note: input.note,
+          }
+          due.paidAmount += amount
+          due.status = due.paidAmount >= due.expectedAmount ? 'paid' : 'partial'
+          return payment
+        })
+        draft.payments.unshift(...[...created].reverse())
+
+        const total = allocations.reduce((sum, item) => sum + item.amount, 0)
         draft.audit.unshift(
           makeAudit(
             actor.id,
             'Enregistrement versement',
             'Versement',
-            appliedPayment.id,
+            created[0].id,
             '',
-            `${appliedPayment.receiptNumber} — ${applied} ${draft.company.currency}`,
-            input.note || `Versement de ${driverName(getDriver(draft, draftDue.driverId))}`,
+            `${base} — ${total} ${draft.company.currency}` +
+              (created.length > 1 ? ` réparti sur ${created.length} échéances` : ''),
+            input.note || `Versement de ${driverName(getDriver(draft, assignment.driverId))}`,
           ),
         )
       })
 
-      return payment
+      return created
     },
-    [db, requireAction, updateDb],
+    [requireAction, updateDb],
   )
 
   const generateDues = useCallback(
     (assignmentId: ID, untilDate: string) => {
       const actor = requireAction('assignments.manage')
-      const assignment = db.assignments.find((item) => item.id === assignmentId)
-      if (!assignment) throw new Error('Affectation introuvable.')
-      if (assignment.status !== 'active') throw new Error('Cette affectation est terminée.')
-      const existing = new Set(
-        db.dues
-          .filter((due) => due.assignmentId === assignmentId)
-          .map((due) => localDayKey(due.dueDate)),
-      )
-      const drafts = buildDueSchedule(assignment, assignment.startDate, untilDate).filter(
-        (item) => !existing.has(localDayKey(item.dueDate)),
-      )
-
+      let added = 0
       updateDb((draft) => {
-        const liveAssignment = draft.assignments.find((item) => item.id === assignmentId)
-        if (!liveAssignment) throw new Error('Affectation introuvable.')
-        if (liveAssignment.status !== 'active') throw new Error('Cette affectation est terminée.')
-        const liveExisting = new Set(
-          draft.dues
-            .filter((due) => due.assignmentId === assignmentId)
-            .map((due) => localDayKey(due.dueDate)),
-        )
-        let added = 0
-        for (const item of drafts) {
-          if (liveExisting.has(localDayKey(item.dueDate))) continue
-          const due: Due = {
-            id: uid('due'),
-            assignmentId: liveAssignment.id,
-            driverId: liveAssignment.driverId,
-            vehicleId: liveAssignment.vehicleId,
-            periodStart: item.periodStart,
-            periodEnd: item.periodEnd,
-            dueDate: item.dueDate,
-            expectedAmount: item.expectedAmount,
-            paidAmount: 0,
-            status: 'pending',
-            note: '',
-          }
-          draft.dues.push(due)
-          liveExisting.add(localDayKey(item.dueDate))
-          added += 1
-        }
+        const assignment = draft.assignments.find((item) => item.id === assignmentId)
+        if (!assignment) throw new Error('Affectation introuvable.')
+        if (assignment.status !== 'active') throw new Error('Cette affectation est terminée.')
+        added = appendMissingDues(draft, assignment, untilDate).length
         draft.audit.unshift(
           makeAudit(
             actor.id,
             'Génération échéances',
             'Affectation',
-            liveAssignment.id,
+            assignment.id,
             '',
             `${added} échéance(s)`,
             `Génération jusqu’au ${untilDate}`,
           ),
         )
       })
-      return drafts.length
+      return added
     },
-    [db, requireAction, updateDb],
+    [requireAction, updateDb],
   )
 
   const waiveDue = useCallback(
@@ -712,6 +731,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const endAssignment = useCallback(
     (assignmentId: ID, endDate: string, reason: string) => {
       const actor = requireAction('assignments.manage')
+      let waived = 0
       updateDb((draft) => {
         const assignment = draft.assignments.find((item) => item.id === assignmentId)
         if (!assignment) throw new Error('Affectation introuvable.')
@@ -721,6 +741,22 @@ export function DataProvider({ children }: { children: ReactNode }) {
         assignment.notes = reason
         const vehicle = draft.vehicles.find((item) => item.id === assignment.vehicleId)
         if (vehicle && vehicle.status === 'in_service') vehicle.status = 'available'
+
+        // Les échéances qui commencent après la fin et n'ont rien reçu ne sont plus dues.
+        const endKey = localDayKey(endDate)
+        for (const due of draft.dues) {
+          if (
+            due.assignmentId === assignment.id &&
+            due.status !== 'waived' &&
+            due.paidAmount === 0 &&
+            localDayKey(due.periodStart) > endKey
+          ) {
+            due.status = 'waived'
+            due.note = `Affectation terminée le ${endKey}`
+            waived += 1
+          }
+        }
+
         draft.audit.unshift(
           makeAudit(
             actor.id,
@@ -728,11 +764,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
             'Affectation',
             assignment.id,
             assignment.number,
-            'Terminée',
+            waived ? `Terminée — ${waived} échéance(s) future(s) annulée(s)` : 'Terminée',
             reason,
           ),
         )
       })
+      return waived
     },
     [requireAction, updateDb],
   )

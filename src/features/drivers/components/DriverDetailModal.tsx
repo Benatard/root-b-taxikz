@@ -16,6 +16,7 @@ import {
   getVehicle,
   resolveDueStatus,
   vehicleLabel,
+  formatPeriodLabel,
 } from '../../../lib/domain'
 import { formatDate, formatMoney, formatNumber } from '../../../lib/format'
 import type { Driver } from '../../../types'
@@ -212,7 +213,7 @@ export default function DriverDetailModal({ open, onClose, driver, onEdit }: Dri
                 {payments.map((payment) => (
                   <tr key={payment.id}>
                     <td className="text-xs font-semibold text-primary">{payment.receiptNumber}</td>
-                    <td className="text-xs text-body dark:text-body-dark">{payment.periodLabel}</td>
+                    <td className="text-xs text-body dark:text-body-dark">{formatPeriodLabel(payment.periodLabel)}</td>
                     <td className="whitespace-nowrap text-xs">{formatDate(payment.date)}</td>
                     <td className="text-right text-xs font-bold">
                       {formatMoney(payment.amount, currency)}

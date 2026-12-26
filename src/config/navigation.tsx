@@ -19,6 +19,7 @@ import {
   FiUser,
   FiUserCheck,
   FiUsers,
+  FiZap,
 } from 'react-icons/fi'
 import type { UserRole } from '../types'
 import { canAccessModule } from '../lib/permissions'
@@ -68,6 +69,7 @@ export const navSections: NavSection[] = [
   {
     label: 'Finances',
     items: [
+      { to: '/app/encaissement', label: 'Encaissement rapide', icon: FiZap, module: 'payments' },
       { to: '/app/versements', label: 'Versements', icon: FiCreditCard, module: 'payments' },
       { to: '/app/dettes', label: 'Dettes & impayés', icon: FiAlertTriangle, module: 'debts' },
       { to: '/app/depenses', label: 'Dépenses', icon: FiShoppingBag, module: 'expenses' },

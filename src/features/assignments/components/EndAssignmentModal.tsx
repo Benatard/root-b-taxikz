@@ -36,9 +36,17 @@ export default function EndAssignmentModal({ open, onClose, assignment }: EndAss
       notify('La date de fin ne peut pas précéder le début de l’affectation.', 'error')
       return
     }
-    endAssignment(assignment.id, endDate, reason.trim())
-    notify(`L’affectation ${assignment.number} est terminée.`)
-    onClose()
+    try {
+      const waived = endAssignment(assignment.id, endDate, reason.trim())
+      notify(
+        waived > 0
+          ? `L’affectation ${assignment.number} est terminée. ${waived} échéance(s) future(s) annulée(s).`
+          : `L’affectation ${assignment.number} est terminée.`,
+      )
+      onClose()
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Impossible de terminer l’affectation.', 'error')
+    }
   }
 
   return (

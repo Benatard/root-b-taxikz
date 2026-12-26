@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   FiCalendar,
   FiCreditCard,
@@ -9,6 +9,7 @@ import {
   FiPrinter,
   FiSearch,
   FiTrendingUp,
+  FiZap,
 } from 'react-icons/fi'
 import { useData } from '../../../app/DataProvider'
 import { useToast } from '../../../app/ToastProvider'
@@ -19,7 +20,9 @@ import { MethodBadge } from '../../../components/ui/StatusBadge'
 import { downloadCsv } from '../../../lib/csv'
 import {
   driverName,
+  formatPeriodLabel,
   getDriver,
+  getReceiptGroup,
   getVehicle,
   localDayKey,
   localMonthKey,
@@ -41,7 +44,7 @@ export default function PaymentsPage() {
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const [formOpen, setFormOpen] = useState(false)
-  const [lastPayment, setLastPayment] = useState<Payment | null>(null)
+  const [lastPayments, setLastPayments] = useState<Payment[]>([])
   const [searchParams, setSearchParams] = useSearchParams()
 
   useEffect(() => {
@@ -77,7 +80,7 @@ export default function PaymentsPage() {
         const haystack = [
           payment.receiptNumber,
           payment.reference,
-          payment.periodLabel,
+          formatPeriodLabel(payment.periodLabel),
           driverName(driver),
           vehicleLabel(vehicle),
         ]
@@ -103,7 +106,7 @@ export default function PaymentsPage() {
         Date: payment.date,
         Chauffeur: driverName(getDriver(db, payment.driverId)),
         Véhicule: vehicleLabel(getVehicle(db, payment.vehicleId)),
-        Période: payment.periodLabel,
+        Période: formatPeriodLabel(payment.periodLabel),
         Montant: payment.amount,
         Mode: methodLabels[payment.method],
         Référence: payment.reference,
@@ -125,6 +128,12 @@ export default function PaymentsPage() {
               Exporter
             </button>
             {canRecord && (
+              <Link to="/app/encaissement" className="btn-ghost-root">
+                <FiZap className="h-4 w-4" />
+                Encaissement rapide
+              </Link>
+            )}
+            {canRecord && (
               <button type="button" onClick={() => setFormOpen(true)} className="btn-primary-root">
                 <FiPlus className="h-4 w-4" />
                 Enregistrer un versement
@@ -141,17 +150,19 @@ export default function PaymentsPage() {
         <StatCard label="Reçus émis" value={formatNumber(stats.totalCount)} icon={FiCalendar} hint="Historique complet" tone="neutral" />
       </div>
 
-      {lastPayment && (
+      {lastPayments.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-success/30 bg-success/5 px-4 py-3">
           <p className="text-xs font-semibold text-dark dark:text-white">
-            Dernier reçu : {lastPayment.receiptNumber} — {formatMoney(lastPayment.amount, currency)}
+            Dernier reçu : {lastPayments[0].receiptNumber} —{' '}
+            {formatMoney(lastPayments.reduce((total, payment) => total + payment.amount, 0), currency)}
+            {lastPayments.length > 1 ? ` (${lastPayments.length} échéances)` : ''}
           </p>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => openReceipt(lastPayment, db)} className="btn-ghost-root px-3 py-1.5 text-xs">
+            <button type="button" onClick={() => openReceipt(lastPayments, db)} className="btn-ghost-root px-3 py-1.5 text-xs">
               <FiPrinter className="h-3.5 w-3.5" />
               Imprimer
             </button>
-            <button type="button" onClick={() => setLastPayment(null)} className="text-xs font-semibold text-body hover:text-dark dark:text-body-dark dark:hover:text-white">
+            <button type="button" onClick={() => setLastPayments([])} className="text-xs font-semibold text-body hover:text-dark dark:text-body-dark dark:hover:text-white">
               Masquer
             </button>
           </div>
@@ -229,7 +240,7 @@ export default function PaymentsPage() {
                         <p className="text-xs font-semibold text-dark dark:text-white">{driverName(driver)}</p>
                         <p className="text-[11px] text-body dark:text-body-dark">{vehicle ? vehicleLabel(vehicle) : '—'}</p>
                       </td>
-                      <td className="text-xs text-body dark:text-body-dark">{payment.periodLabel}</td>
+                      <td className="text-xs text-body dark:text-body-dark">{formatPeriodLabel(payment.periodLabel)}</td>
                       <td className="text-right text-xs font-bold">{formatMoney(payment.amount, currency)}</td>
                       <td>
                         <MethodBadge method={payment.method} />
@@ -241,7 +252,7 @@ export default function PaymentsPage() {
                         <div className="flex justify-end">
                           <button
                             type="button"
-                            onClick={() => openReceipt(payment, db)}
+                            onClick={() => openReceipt(getReceiptGroup(db, payment), db)}
                             className="btn-icon"
                             title="Imprimer le reçu"
                           >
@@ -262,7 +273,7 @@ export default function PaymentsPage() {
         <PaymentFormModal
           open={formOpen}
           onClose={() => setFormOpen(false)}
-          onRecorded={(payment) => setLastPayment(payment)}
+          onRecorded={(payments) => setLastPayments(payments)}
         />
       )}
     </div>

@@ -175,6 +175,11 @@ create table if not exists dues (
   note text not null default ''
 );
 
+-- Une seule échéance par affectation et par date : protège contre les doublons
+-- si deux appareils génèrent les échéances automatiques en même temps.
+create unique index if not exists dues_assignment_due_date_key
+  on dues (assignment_id, due_date);
+
 -- ----------------------------------------------------------------------------
 -- 7. VERSEMENTS
 -- ----------------------------------------------------------------------------
