@@ -1,6 +1,9 @@
 .env.local
 .env.*.local
 dist
-docs
+# Le guide est importé par l'assistant IA (src/services/assistant.service.ts) :
+# il doit rester disponible au build. Les autres documents sont ignorés.
+docs/*
+!docs/GUIDE_UTILISATION_ROOTTAXIKZ.txt
 sql
 *.log
