@@ -216,7 +216,7 @@ export default function SettingsPage() {
                 />
               </div>
               <div>
-                <label className="label-root">Montant journalier par défaut</label>
+                <label className="label-root">Montant de versement par défaut</label>
                 <input
                   type="number"
                   className="input-root"

@@ -320,7 +320,7 @@ Sections et éléments dans l'ordre :
    - Kilométrage (/app/kilometrage)
    - Documents (/app/documents)
 4. Finances
-   - Encaissement rapide (/app/encaissement)
+   - Versements du jour (/app/versements-du-jour)
    - Versements (/app/versements)
    - Dettes & impayés (/app/dettes)
    - Dépenses (/app/depenses)
@@ -671,8 +671,10 @@ Champs :
   affectés ;
 - Date de début obligatoire ;
 - Date de fin obligatoire ;
-- Montant attendu obligatoire et supérieur à zéro ;
-- Fréquence : Journalier, Hebdomadaire, Mensuel, Personnalisé ;
+- Montant attendu obligatoire et supérieur à zéro, prérempli avec le "Montant
+  de versement par défaut" des Paramètres et modifiable pour ce chauffeur ;
+- Fréquence : Journalier, Hebdomadaire, Mensuel, Personnalisé, préremplie avec
+  la "Fréquence par défaut" des Paramètres ;
 - Période personnalisée en jours ;
 - Heure limite de versement ;
 - Jours travaillés ;
@@ -728,7 +730,16 @@ Les modifications possibles :
   l'heure limite, les conditions et les notes.
 - un changement de montant, de fréquence ou de période personnalisée ajoute une
   entrée dans l'historique des conditions.
-- les échéances déjà générées ne sont pas recalculées.
+- quand le montant change, le champ "Nouveau montant applicable à partir du"
+  apparaît (aujourd'hui par défaut, jamais avant le début de l'affectation).
+  À l'enregistrement, toutes les échéances qui commencent à partir de cette
+  date et n'ont encore reçu aucun versement prennent le nouveau montant ; les
+  échéances déjà payées ou partiellement payées gardent leur montant. Les
+  échéances créées ensuite utilisent aussi le nouveau montant. Message :
+  "Affectation mise à jour : nouveau montant appliqué à {n} échéance(s) à
+  partir du {date}." ;
+- l'historique des conditions retient la date d'application du nouveau montant ;
+- un changement de fréquence ne recalcule pas les échéances déjà générées.
 
 8.6 Générer les échéances manuellement
 Action de secours, disponible sur un contrat actif : la génération est
@@ -858,29 +869,70 @@ Reçu, Date, Chauffeur, Véhicule, Période, Montant, Mode, Référence.
 - Le montant est plafonné au total restant dû de l'affectation.
 - Un versement réparti sort sur un seul reçu, quelle que soit la ligne imprimée.
 
-9.6 Encaissement rapide
-Page : /app/encaissement
-Accès : menu Finances > "Encaissement rapide", ou bouton "Encaissement rapide"
-de la page Versements.
+9.6 Versements du jour
+Page : /app/versements-du-jour
+Accès : menu Finances > "Versements du jour", ou bouton "Versements du jour" de
+la page Versements. Rôles : ceux qui peuvent enregistrer un versement.
 
-Liste des affectations actives qui ont un montant dû aujourd'hui ou des retards,
-les plus gros montants en premier. La case "Afficher toutes les affectations"
-montre aussi les chauffeurs à jour.
+Principe : chaque jour, la feuille liste les chauffeurs qui ont une échéance à
+cette date, avec le montant attendu déjà rempli. On coche ceux qui ont versé, on
+corrige le montant si besoin, puis on valide la journée en une seule fois. Aucun
+formulaire n'est à remplir chauffeur par chauffeur.
 
-Cartes : Attendu aujourd'hui, Encaissé aujourd'hui, Retards à récupérer,
-Chauffeurs à voir.
+Date : la feuille du jour s'ouvre par défaut. On peut choisir une date passée
+pour rattraper une journée non validée ; les dates futures sont refusées.
 
-Colonnes : Chauffeur (plaque et numéro d'affectation), Aujourd'hui, Retards,
-À encaisser, Montant reçu, Mode, Action.
+Cartes : Attendu ce jour, Versé (coché), N'ont pas versé, Caisse théorique.
+
+Colonnes : Versé (case à cocher), Chauffeur (plaque et numéro d'affectation),
+Attendu, Retards avant, Montant reçu, Mode, État.
 
 Utilisation :
-1. Choisir le mode de paiement par défaut en haut de la liste.
-2. Sur la ligne du chauffeur, le montant proposé correspond au jour et aux
-   retards. Le corriger si le chauffeur donne un autre montant.
-3. Cliquer sur "Encaisser" ou appuyer sur Entrée.
-Le montant est réparti automatiquement de l'échéance la plus ancienne à la plus
-récente (voir 9.2). Après l'encaissement, la ligne affiche le montant reçu et un
-bouton pour imprimer le reçu.
+1. Cocher la case "Versé" de chaque chauffeur qui a payé ("Tout cocher" coche
+   toute la liste).
+2. Si un chauffeur a versé une autre somme, modifier "Montant reçu". Saisir un
+   montant coche la ligne automatiquement.
+3. Le mode est Espèces par défaut ; le changer sur la ligne si besoin (Mobile
+   Money, Virement, Autre).
+4. Vérifier la caisse en bas de page, puis cliquer sur "Valider la journée" et
+   confirmer.
+
+Règles de calcul :
+- le montant solde d'abord l'échéance du jour, puis le surplus rembourse les
+  retards du plus ancien au plus récent ;
+- un montant inférieur à l'attendu laisse le reste en dette ("{montant} en
+  dette" s'affiche sur la ligne) ;
+- un chauffeur non coché ne reçoit aucun versement : son échéance reste due ;
+- un montant supérieur au total restant dû bloque la validation, avec le nom du
+  chauffeur concerné ; rien n'est enregistré tant que l'erreur n'est pas corrigée.
+
+Caisse de la journée :
+- Fond de caisse : par défaut le montant compté à la clôture précédente ;
+- Entrées en espèces : versements en espèces de la feuille, remboursements
+  d'avance et entrées manuelles en espèces du jour ;
+- Sorties en espèces : dépenses et sorties manuelles en espèces du jour ;
+- Montant compté : par défaut égal au théorique, à corriger après comptage ;
+- Écart : montant compté moins théorique ;
+- Note de caisse.
+La validation crée la clôture de caisse du jour (une seule par jour), sans
+qu'il faille le droit Trésorerie.
+
+Après validation :
+- un bandeau "Journée validée" indique qui l'a validée ;
+- chaque ligne enregistrée affiche "Enregistré" et un bouton pour imprimer le
+  reçu ;
+- la journée reste modifiable : corriger les lignes, puis cliquer sur
+  "Enregistrer les corrections". Une ligne corrigée remplace les versements de
+  ce chauffeur pour ce jour en gardant le même numéro de reçu ; décocher une
+  ligne retire le versement et remet le montant en dette. La caisse du jour est
+  recalculée ;
+- audit : "Validation journée", "Correction journée" et "Correction versement du
+  jour" (ancien et nouveau montant).
+
+Les versements saisis dans la journée avec le formulaire "Enregistrer un
+versement" apparaissent aussi sur la feuille, déjà cochés.
+"Afficher toutes les affectations actives" ajoute les chauffeurs sans échéance
+ce jour-là (par exemple un contrat hebdomadaire qui verse en avance).
 
 --------------------------------------------------------------------------------
 10. DETTES ET IMPAYES
@@ -1689,8 +1741,11 @@ Champs :
 - Devise obligatoire ;
 - Fuseau horaire ;
 - Préfixe des reçus ;
-- Montant journalier par défaut ;
+- Montant de versement par défaut ;
 - Fréquence par défaut.
+Ces deux valeurs préremplissent chaque nouvelle affectation. Les modifier ne
+change pas les affectations existantes : pour un chauffeur déjà affecté, changer
+le montant dans sa fiche d'affectation.
 
 Le préfixe des reçus est mis en majuscules.
 Le bouton "Enregistrer les paramètres" met à jour l'agence et journalise
@@ -1829,9 +1884,10 @@ Le véhicule possède un historique. Le passer en Vendu ou Immobilisé au lieu d
 le supprimer.
 
 23.7 Les échéances ne changent pas après modification d'une affectation
-Les échéances existantes ne sont pas recalculées. Les nouvelles échéances,
-générées automatiquement, prennent le nouveau montant. Annuler les échéances
-erronées si autorisé.
+Modifier le montant dans l'affectation et choisir "Nouveau montant applicable à
+partir du" : les échéances sans versement à partir de cette date sont mises à
+jour. Les échéances déjà payées, même partiellement, gardent leur montant. Un
+changement de fréquence ne recalcule pas les échéances existantes.
 
 23.8 Une échéance partiellement payée est en retard
 C'est le comportement normal : une échéance échue partiellement payée est classée
@@ -1884,13 +1940,22 @@ R : Le statut En retard est prioritaire sur Partiel lorsque la date d'échéance
 passée.
 
 Q : Pourquoi les échéances ne sont pas mises à jour après changement de montant ?
-R : Les échéances déjà générées conservent leurs valeurs. Les suivantes, créées
-automatiquement, prennent le nouveau montant. Annuler les anciennes si nécessaire.
+R : Les échéances sans versement à partir de la date "Nouveau montant applicable
+à partir du" prennent le nouveau montant. Celles déjà payées, même
+partiellement, gardent leur valeur.
+
+Q : Comment fixer un montant par défaut pour tous les nouveaux chauffeurs ?
+R : Paramètres > "Montant de versement par défaut" et "Fréquence par défaut".
+Chaque nouvelle affectation est préremplie avec ces valeurs.
 
 Q : Un chauffeur paie plusieurs jours d'un coup, comment faire ?
-R : Saisir le montant total dans "Enregistrer un versement" ou dans
-"Encaissement rapide" : il est réparti automatiquement sur ses échéances, de la
-plus ancienne à la plus récente, avec un seul reçu.
+R : Saisir le montant total sur sa ligne dans "Versements du jour" ou dans
+"Enregistrer un versement" : il est réparti automatiquement sur ses échéances,
+avec un seul reçu.
+
+Q : Je me suis trompé après avoir validé la journée, que faire ?
+R : Rouvrir "Versements du jour" à cette date, corriger la ligne (montant, mode
+ou case décochée) puis cliquer sur "Enregistrer les corrections".
 
 Q : Pourquoi le GPS ne fonctionne-t-il pas sur mon téléphone en réseau local ?
 R : La géolocalisation exige HTTPS ou localhost. Une adresse IP locale en HTTP est

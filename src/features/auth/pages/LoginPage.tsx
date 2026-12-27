@@ -8,7 +8,6 @@ import {
   FiLock,
   FiMail,
   FiShield,
-  FiTruck,
   FiUser,
 } from 'react-icons/fi'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
@@ -75,18 +74,8 @@ export default function LoginPage() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.08)_1px,transparent_0)] bg-[size:26px_26px] [mask-image:linear-gradient(to_bottom,black,transparent_90%)]" />
 
         <div className="relative">
-          <Link to="/" className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center bg-primary text-white shadow-btn">
-              <FiTruck className="h-5 w-5" />
-            </span>
-            <span className="leading-tight">
-              <span className="block text-base font-extrabold tracking-tight text-white">
-                ROOT-TAXIKZ
-              </span>
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-primary-light">
-                Agence de transport
-              </span>
-            </span>
+          <Link to="/" className="inline-flex">
+            <img src="/logo-dark.png" alt="Root Taxikz, agence de transport" className="h-14 w-auto" />
           </Link>
 
           <h2 className="mt-16 max-w-md text-3xl font-extrabold leading-tight tracking-tight text-white xl:text-4xl">
@@ -135,6 +124,8 @@ export default function LoginPage() {
 
         <div className="flex flex-1 items-center justify-center px-5 py-10 sm:px-8">
           <div className="w-full max-w-md">
+            <img src="/logo-light.png" alt="Root Taxikz, agence de transport" className="mb-8 h-14 w-auto dark:hidden lg:hidden" />
+            <img src="/logo-dark.png" alt="" aria-hidden="true" className="mb-8 hidden h-14 w-auto dark:block lg:!hidden" />
             <span className="eyebrow-root">Espace privé</span>
             <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-black dark:text-white sm:text-3xl">
               Connexion à votre compte

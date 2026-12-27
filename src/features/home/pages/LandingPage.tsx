@@ -34,16 +34,9 @@ export default function LandingPage() {
     <div className="min-h-screen bg-white text-dark dark:bg-[#121723] dark:text-white">
       <header className="sticky top-0 z-40 border-b border-stroke/70 bg-white/90 backdrop-blur-md dark:border-[#2C303B] dark:bg-[#121723]/90">
         <div className="page-container flex h-[76px] items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center bg-primary text-white shadow-btn">
-              <FiTruck className="h-5 w-5" />
-            </span>
-            <span className="leading-tight">
-              <span className="block text-[15px] font-extrabold tracking-tight">ROOT-TAXIKZ</span>
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-primary">
-                Agence · Kolwezi
-              </span>
-            </span>
+          <Link to="/" className="flex items-center">
+            <img src="/logo-light.png" alt="Root Taxikz, agence de transport" className="h-12 w-auto dark:hidden" />
+            <img src="/logo-dark.png" alt="Root Taxikz, agence de transport" className="hidden h-12 w-auto dark:block" />
           </Link>
 
           <nav className="hidden items-center gap-7 text-sm font-semibold text-body dark:text-body-dark md:flex">

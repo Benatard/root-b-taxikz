@@ -57,6 +57,7 @@ export function openReceipt(input: Payment | Payment[], db: Database): void {
   .head { display: flex; justify-content: space-between; gap: 24px; border-bottom: 3px solid #4A6CF7; padding-bottom: 18px; }
   .brand { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
   .brand span { color: #4A6CF7; }
+  .logo { display: block; height: 52px; width: auto; margin-bottom: 8px; }
   .muted { color: #788293; font-size: 12px; line-height: 1.6; }
   .title { text-align: right; }
   .title h1 { margin: 0; font-size: 18px; text-transform: uppercase; letter-spacing: 0.12em; }
@@ -81,7 +82,7 @@ export function openReceipt(input: Payment | Payment[], db: Database): void {
   <div class="sheet">
     <div class="head">
       <div>
-        <div class="brand">ROOT <span>TAXIKZ</span></div>
+        <img class="logo" src="${window.location.origin}/logo-light.png" alt="Root Taxikz, agence de transport" />
         <div class="muted">
           ${escapeHtml(company.legalName)}<br />
           ${escapeHtml(company.address)}<br />

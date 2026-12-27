@@ -449,6 +449,60 @@ export function getReceiptGroup(db: Database, payment: Payment): Payment[] {
     .sort((a, b) => a.receiptNumber.localeCompare(b.receiptNumber, undefined, { numeric: true }))
 }
 
+/** Versements reçus un jour donné pour une affectation. */
+export function getDayPayments(db: Database, assignmentId: ID, day: string): Payment[] {
+  return db.payments.filter(
+    (payment) => payment.assignmentId === assignmentId && localDayKey(payment.date) === day,
+  )
+}
+
+/** Clôture de caisse d'un jour, s'il y en a une : sa présence marque la journée comme validée. */
+export function getDayCashSession(db: Database, day: string) {
+  return db.cashSessions.find((session) => localDayKey(session.date) === day)
+}
+
+/** Fond de caisse proposé : montant compté à la dernière clôture avant ce jour. */
+export function getOpeningCash(db: Database, day: string): number {
+  const existing = getDayCashSession(db, day)
+  if (existing) return existing.openingAmount
+  const previous = db.cashSessions
+    .filter((session) => localDayKey(session.date) < day)
+    .sort((a, b) => b.date.localeCompare(a.date))[0]
+  return previous?.realAmount ?? 0
+}
+
+/**
+ * Entrées et sorties en espèces d'un jour (versements, remboursements d'avance,
+ * dépenses, mouvements manuels). Les versements des affectations de
+ * `excludeAssignments` sont ignorés, pour les remplacer par ceux de la feuille du jour.
+ */
+export function getDayCashFlow(
+  db: Database,
+  day: string,
+  excludeAssignments?: Set<ID>,
+): { cashIn: number; cashOut: number } {
+  const sameDay = (value: string) => localDayKey(value) === day
+  let cashIn = 0
+  let cashOut = 0
+  for (const payment of db.payments) {
+    if (payment.method !== 'cash' || !sameDay(payment.date)) continue
+    if (excludeAssignments?.has(payment.assignmentId)) continue
+    cashIn += payment.amount
+  }
+  for (const repayment of db.advanceRepayments) {
+    if (repayment.method === 'cash' && sameDay(repayment.date)) cashIn += repayment.amount
+  }
+  for (const expense of db.expenses) {
+    if (expense.method === 'cash' && sameDay(expense.date)) cashOut += expense.amount
+  }
+  for (const entry of db.treasuryEntries) {
+    if (entry.method !== 'cash' || !sameDay(entry.date)) continue
+    if (entry.type === 'in') cashIn += entry.amount
+    else cashOut += entry.amount
+  }
+  return { cashIn, cashOut }
+}
+
 export interface TreasuryItem {
   id: string
   date: string

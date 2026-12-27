@@ -4,8 +4,8 @@ import { FiSave } from 'react-icons/fi'
 import { useData } from '../../../app/DataProvider'
 import { useToast } from '../../../app/ToastProvider'
 import Modal from '../../../components/ui/Modal'
-import { addDaysISO, toDateInput, todayISO } from '../../../lib/format'
-import { appendMissingDues, driverName, dueHorizon, getDriver, getVehicle, vehicleLabel } from '../../../lib/domain'
+import { addDaysISO, formatDate, toDateInput, todayISO } from '../../../lib/format'
+import { appendMissingDues, driverName, dueHorizon, getDriver, getVehicle, localDayKey, vehicleLabel } from '../../../lib/domain'
 import { nextAssignmentNumber, uid } from '../../../lib/ids'
 import type { Assignment, ConditionChange, PaymentFrequency } from '../../../types'
 
@@ -21,6 +21,8 @@ interface FormState {
   startDate: string
   endDate: string
   expectedAmount: string
+  /** Date à partir de laquelle un nouveau montant s'applique (modification). */
+  amountFrom: string
   frequency: PaymentFrequency
   customPeriodDays: string
   dueTime: string
@@ -37,6 +39,7 @@ const emptyForm: FormState = {
   startDate: todayISO(),
   endDate: addDaysISO(todayISO(), 30),
   expectedAmount: '0',
+  amountFrom: todayISO(),
   frequency: 'daily',
   customPeriodDays: '7',
   dueTime: '18:00',
@@ -61,6 +64,7 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
         startDate: toDateInput(assignment.startDate),
         endDate: toDateInput(assignment.endDate),
         expectedAmount: String(assignment.expectedAmount),
+        amountFrom: todayISO(),
         frequency: assignment.frequency,
         customPeriodDays: String(assignment.customPeriodDays),
         dueTime: assignment.dueTime,
@@ -73,10 +77,16 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
     } else {
       setForm({
         ...emptyForm,
+        // Montant et fréquence par défaut définis dans Paramètres > Agence.
+        expectedAmount: db.company.defaultAmount > 0 ? String(db.company.defaultAmount) : '',
+        frequency: db.company.defaultFrequency || 'daily',
         startDate: todayISO(),
         endDate: addDaysISO(todayISO(), 30),
+        amountFrom: todayISO(),
       })
     }
+    // Initialisation à l'ouverture uniquement.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, assignment])
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
@@ -154,22 +164,43 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
         assignment.expectedAmount !== base.expectedAmount ||
         assignment.frequency !== base.frequency ||
         assignment.customPeriodDays !== base.customPeriodDays
+      const amountChanged = assignment.expectedAmount !== base.expectedAmount
+      const amountFrom = form.amountFrom || todayISO()
+      if (amountChanged && amountFrom < toDateInput(assignment.startDate)) {
+        return notify('La date d’application ne peut pas précéder le début de l’affectation.', 'error')
+      }
       const condition: ConditionChange | null = conditionChanged
         ? {
             id: uid('cond'),
-            effectiveFrom: todayISO(),
+            effectiveFrom: amountChanged ? amountFrom : todayISO(),
             amount: base.expectedAmount,
             frequency: base.frequency,
             note: 'Condition modifiée depuis la fiche d’affectation.',
           }
         : null
 
+      let updatedDues = 0
       updateDb((draft) => {
         const target = draft.assignments.find((item) => item.id === assignment.id)
         if (!target) throw new Error('Affectation introuvable.')
         const previousVehicleId = target.vehicleId
         Object.assign(target, base)
         if (condition) target.conditionHistory.push(condition)
+        if (amountChanged) {
+          // Les échéances à partir de la date choisie qui n'ont encore rien reçu
+          // prennent le nouveau montant ; celles déjà (partiellement) payées restent.
+          for (const due of draft.dues) {
+            if (
+              due.assignmentId === target.id &&
+              due.status !== 'waived' &&
+              due.paidAmount === 0 &&
+              localDayKey(due.periodStart) >= amountFrom
+            ) {
+              due.expectedAmount = base.expectedAmount
+              updatedDues += 1
+            }
+          }
+        }
         if (previousVehicleId !== base.vehicleId) {
           const previousVehicle = draft.vehicles.find((item) => item.id === previousVehicleId)
           if (previousVehicle && previousVehicle.status === 'in_service') {
@@ -185,11 +216,17 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
         assignment.id,
         assignment.number,
         assignment.number,
-        condition
-          ? 'Conditions de versement mises à jour'
-          : 'Mise à jour de l’affectation',
+        amountChanged
+          ? `Montant ${assignment.expectedAmount} → ${base.expectedAmount} ${db.company.currency} à partir du ${amountFrom} : ${updatedDues} échéance(s) mise(s) à jour`
+          : condition
+            ? 'Conditions de versement mises à jour'
+            : 'Mise à jour de l’affectation',
       )
-      notify('L’affectation a été mise à jour.')
+      notify(
+        amountChanged
+          ? `Affectation mise à jour : nouveau montant appliqué à ${updatedDues} échéance(s) à partir du ${formatDate(amountFrom)}.`
+          : 'L’affectation a été mise à jour.',
+      )
     } else {
       const newAssignment: Assignment = {
         id: uid('aff'),
@@ -288,7 +325,27 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
           <div>
             <label className="label-root">Montant attendu ({db.company.currency}) *</label>
             <input type="number" className="input-root" value={form.expectedAmount} onChange={(event) => set('expectedAmount', event.target.value)} />
+            {!assignment && db.company.defaultAmount > 0 && (
+              <p className="mt-1 text-[11px] text-body dark:text-body-dark">
+                Montant par défaut des Paramètres, modifiable pour ce chauffeur.
+              </p>
+            )}
           </div>
+          {assignment && Number(form.expectedAmount) !== assignment.expectedAmount && (
+            <div>
+              <label className="label-root">Nouveau montant applicable à partir du</label>
+              <input
+                type="date"
+                className="input-root"
+                value={form.amountFrom}
+                min={toDateInput(assignment.startDate)}
+                onChange={(event) => set('amountFrom', event.target.value)}
+              />
+              <p className="mt-1 text-[11px] text-body dark:text-body-dark">
+                Les échéances à partir de cette date sans versement prendront le nouveau montant.
+              </p>
+            </div>
+          )}
           <div>
             <label className="label-root">Fréquence</label>
             <select className="input-root" value={form.frequency} onChange={(event) => set('frequency', event.target.value as PaymentFrequency)}>

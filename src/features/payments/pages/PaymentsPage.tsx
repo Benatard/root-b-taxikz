@@ -128,9 +128,9 @@ export default function PaymentsPage() {
               Exporter
             </button>
             {canRecord && (
-              <Link to="/app/encaissement" className="btn-ghost-root">
+              <Link to="/app/versements-du-jour" className="btn-ghost-root">
                 <FiZap className="h-4 w-4" />
-                Encaissement rapide
+                Versements du jour
               </Link>
             )}
             {canRecord && (

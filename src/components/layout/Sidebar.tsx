@@ -1,4 +1,4 @@
-import { FiLogOut, FiTruck, FiUser, FiX } from 'react-icons/fi'
+import { FiLogOut, FiUser, FiX } from 'react-icons/fi'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useData } from '../../app/DataProvider'
 import { getNavSectionsForRole } from '../../config/navigation'
@@ -37,18 +37,8 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         }`}
       >
         <div className="flex h-20 flex-shrink-0 items-center justify-between border-b border-white/5 px-6">
-          <NavLink to="/app" className="flex items-center gap-3" onClick={onClose}>
-            <span className="flex h-10 w-10 items-center justify-center bg-primary text-white shadow-btn">
-              <FiTruck className="h-5 w-5" />
-            </span>
-            <span className="leading-tight">
-              <span className="block text-[15px] font-extrabold tracking-tight text-white">
-                ROOT-TAXIKZ
-              </span>
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-primary-light">
-                Agence de transport
-              </span>
-            </span>
+          <NavLink to="/app" className="flex items-center" onClick={onClose}>
+            <img src="/logo-dark.png" alt="Root Taxikz, agence de transport" className="h-12 w-auto" />
           </NavLink>
           <button
             type="button"

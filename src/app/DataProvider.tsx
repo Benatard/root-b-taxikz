@@ -10,7 +10,7 @@
 import type { ReactNode } from 'react'
 import { isForgeConfigured } from '../config/env'
 import { createEmptyDatabase, isDatabase } from '../lib/db'
-import { nextAdvanceReference, nextReceiptNumber, uid } from '../lib/ids'
+import { nextAdvanceReference, uid } from '../lib/ids'
 import { forgeAuth } from '../services/forge/auth'
 import {
   clearIdRemap,
@@ -25,16 +25,16 @@ import {
   enqueueTelegramBreakdownAlert,
   flushTelegramOutbox,
 } from '../services/breakdown-alerts'
+import { applyDaySheet, applyPayment } from '../lib/daySheet'
+import type { ValidateDayInput, ValidateDayResult } from '../lib/daySheet'
 import { can } from '../lib/permissions'
 import type { ActionKey } from '../lib/permissions'
 import {
   advanceBalance,
-  allocateAmount,
   appendMissingDues,
   driverName,
   DUE_HORIZON_DAYS,
   dueHorizon,
-  dueRemaining,
   getDriver,
   getOpenDues,
   getVehicle,
@@ -201,6 +201,8 @@ interface DataContextValue {
   ) => void
   /** Un versement réparti sur plusieurs échéances crée une ligne par échéance. */
   recordPayment: (input: NewPaymentInput) => Payment[]
+  /** Enregistre la feuille des versements d'une journée et clôture la caisse. */
+  validateDay: (input: ValidateDayInput) => ValidateDayResult
   generateDues: (assignmentId: ID, untilDate: string) => number
   waiveDue: (dueId: ID, reason: string) => void
   /** Renvoie le nombre d'échéances futures annulées. */
@@ -615,48 +617,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
       updateDb((draft) => {
         const assignment = draft.assignments.find((item) => item.id === input.assignmentId)
         if (!assignment) throw new Error('Affectation introuvable.')
-        const openDues = getOpenDues(draft, assignment.id)
-        if (openDues.length === 0) throw new Error('Aucune échéance à régler pour cette affectation.')
-        if (input.dueId && !openDues.some((due) => due.id === input.dueId)) {
+        if (input.dueId && !getOpenDues(draft, assignment.id).some((due) => due.id === input.dueId)) {
           throw new Error('Cette échéance est déjà réglée ou annulée.')
         }
-
-        const { allocations, leftover } = allocateAmount(openDues, input.amount, input.dueId)
-        if (leftover > 0) {
-          const totalOpen = openDues.reduce((total, due) => total + dueRemaining(due), 0)
-          throw new Error(
-            `Le montant dépasse le total restant dû (${totalOpen} ${draft.company.currency}).`,
-          )
-        }
-
-        const base = nextReceiptNumber(draft.payments, draft.company.receiptPrefix)
-        const date = input.date || new Date().toISOString()
-        created = allocations.map(({ due, amount }, index) => {
-          const remaining = dueRemaining(due)
-          const payment: Payment = {
-            id: uid('pay'),
-            receiptNumber: index === 0 ? base : `${base}/${index + 1}`,
-            assignmentId: assignment.id,
-            dueId: due.id,
-            driverId: due.driverId,
-            vehicleId: due.vehicleId,
-            date,
-            periodLabel: `${due.periodStart} → ${due.periodEnd}`,
-            expectedAmount: due.expectedAmount,
-            amount,
-            remainingAfter: Math.max(0, remaining - amount),
-            method: input.method,
-            receivedBy: actor.id,
-            reference: input.reference,
-            note: input.note,
-          }
-          due.paidAmount += amount
-          due.status = due.paidAmount >= due.expectedAmount ? 'paid' : 'partial'
-          return payment
+        created = applyPayment(draft, {
+          assignment,
+          amount: input.amount,
+          method: input.method,
+          date: input.date || new Date().toISOString(),
+          actorId: actor.id,
+          reference: input.reference,
+          note: input.note,
+          firstDueId: input.dueId,
         })
-        draft.payments.unshift(...[...created].reverse())
 
-        const total = allocations.reduce((sum, item) => sum + item.amount, 0)
+        const total = created.reduce((sum, item) => sum + item.amount, 0)
         draft.audit.unshift(
           makeAudit(
             actor.id,
@@ -664,7 +639,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             'Versement',
             created[0].id,
             '',
-            `${base} — ${total} ${draft.company.currency}` +
+            `${created[0].receiptNumber} — ${total} ${draft.company.currency}` +
               (created.length > 1 ? ` réparti sur ${created.length} échéances` : ''),
             input.note || `Versement de ${driverName(getDriver(draft, assignment.driverId))}`,
           ),
@@ -672,6 +647,28 @@ export function DataProvider({ children }: { children: ReactNode }) {
       })
 
       return created
+    },
+    [requireAction, updateDb],
+  )
+
+  const validateDay = useCallback(
+    (input: ValidateDayInput): ValidateDayResult => {
+      const actor = requireAction('payments.record')
+      const day = localDayKey(input.date)
+      if (!day || day > localDayKey(new Date())) {
+        throw new Error('On ne peut pas valider une journée future.')
+      }
+      for (const line of input.lines) {
+        if (!Number.isFinite(line.amount) || line.amount < 0) {
+          throw new Error('Les montants doivent être positifs.')
+        }
+      }
+
+      let result: ValidateDayResult = { recorded: 0, corrected: 0, total: 0 }
+      updateDb((draft) => {
+        result = applyDaySheet(draft, input, actor.id)
+      })
+      return result
     },
     [requireAction, updateDb],
   )
@@ -1245,6 +1242,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       importDb,
       recordAudit,
       recordPayment,
+      validateDay,
       generateDues,
       waiveDue,
       endAssignment,
@@ -1275,6 +1273,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       importDb,
       recordAudit,
       recordPayment,
+      validateDay,
       generateDues,
       waiveDue,
       endAssignment,

@@ -18,7 +18,7 @@ import MileagePage from '../features/mileage/pages/MileagePage'
 import NotFoundPage from '../features/misc/pages/NotFoundPage'
 import NotificationsPage from '../features/notifications/pages/NotificationsPage'
 import PaymentsPage from '../features/payments/pages/PaymentsPage'
-import QuickCollectionPage from '../features/payments/pages/QuickCollectionPage'
+import DailySheetPage from '../features/payments/pages/DailySheetPage'
 import ReportsPage from '../features/reports/pages/ReportsPage'
 import SettingsPage from '../features/settings/pages/SettingsPage'
 import TreasuryPage from '../features/treasury/pages/TreasuryPage'
@@ -83,10 +83,10 @@ export default function AppRoutes() {
             }
           />
           <Route
-            path="encaissement"
+            path="versements-du-jour"
             element={
               <RequireModule module="payments">
-                <QuickCollectionPage />
+                <DailySheetPage />
               </RequireModule>
             }
           />
