@@ -13,6 +13,8 @@ import { useData } from '../../../app/DataProvider'
 import { useToast } from '../../../app/ToastProvider'
 import EmptyState from '../../../components/ui/EmptyState'
 import PageHeader from '../../../components/ui/PageHeader'
+import ShowMore from '../../../components/ui/ShowMore'
+import { usePaged } from '../../../hooks/usePaged'
 import StatCard from '../../../components/ui/StatCard'
 import Tabs from '../../../components/ui/Tabs'
 import { Badge, MethodBadge } from '../../../components/ui/StatusBadge'
@@ -76,6 +78,7 @@ export default function TreasuryPage() {
       return true
     })
   }, [entries, search, typeFilter, fromDate, toDate])
+  const paged = usePaged(filtered, [search, typeFilter, fromDate, toDate].join('|'))
 
   const exportCsv = () => {
     if (filtered.length === 0) return notify('Aucun mouvement à exporter.', 'warning')
@@ -122,7 +125,7 @@ export default function TreasuryPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
         <StatCard label="Solde de trésorerie" value={formatMoney(stats.balance, currency)} icon={FiDollarSign} hint="Toutes sources confondues" tone="primary" />
         <StatCard label="Total entrées" value={formatMoney(stats.totalIn, currency)} icon={FiTrendingUp} hint="Versements, avances, apports" tone="success" />
         <StatCard label="Total sorties" value={formatMoney(stats.totalOut, currency)} icon={FiTrendingDown} hint="Dépenses et avances" tone="danger" />
@@ -130,7 +133,7 @@ export default function TreasuryPage() {
       </div>
 
       <div className="card-root">
-        <div className="flex flex-col gap-3 border-b border-stroke/70 p-4 dark:border-[#2C303B] lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 border-b border-stroke/70 p-4 dark:border-[#353E4D] lg:flex-row lg:items-center lg:justify-between">
           <div className="flex-1">
             <Tabs
               value={tab}
@@ -148,7 +151,7 @@ export default function TreasuryPage() {
 
         {tab === 'movements' ? (
           <>
-            <div className="grid grid-cols-1 gap-3 border-b border-stroke/70 p-4 dark:border-[#2C303B] lg:grid-cols-[1fr_180px_170px_170px] lg:items-center">
+            <div className="grid grid-cols-1 gap-3 border-b border-stroke/70 p-4 dark:border-[#353E4D] lg:grid-cols-[1fr_180px_170px_170px] lg:items-center">
               <div className="relative">
                 <FiSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-body" />
                 <input
@@ -187,7 +190,7 @@ export default function TreasuryPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filtered.map((entry) => (
+                    {paged.visible.map((entry) => (
                       <tr key={entry.id}>
                         <td className="whitespace-nowrap text-xs">{formatDate(entry.date)}</td>
                         <td className="text-xs font-semibold text-dark dark:text-white">{entry.category}</td>
@@ -208,6 +211,7 @@ export default function TreasuryPage() {
                 </table>
               </div>
             )}
+            <ShowMore shown={paged.visible.length} total={paged.total} onMore={paged.showMore} onAll={paged.showAll} />
           </>
         ) : db.cashSessions.length === 0 ? (
           <EmptyState

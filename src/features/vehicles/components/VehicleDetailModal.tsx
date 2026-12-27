@@ -63,8 +63,8 @@ export default function VehicleDetailModal({ open, onClose, vehicle, onEdit }: V
     >
       <div className="space-y-6">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">Statut</p>
+          <div className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">Statut</p>
             <div className="mt-1.5">
               <VehicleBadge status={vehicle.status} />
             </div>
@@ -74,8 +74,8 @@ export default function VehicleDetailModal({ open, onClose, vehicle, onEdit }: V
             { label: 'Recettes', value: formatMoney(revenue, currency) },
             { label: 'Dette liée', value: formatMoney(debt, currency) },
           ].map((item) => (
-            <div key={item.label} className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <div key={item.label} className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
                 {item.label}
               </p>
               <p className="mt-1.5 text-sm font-bold text-dark dark:text-white">{item.value}</p>
@@ -85,7 +85,7 @@ export default function VehicleDetailModal({ open, onClose, vehicle, onEdit }: V
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div>
-            <h3 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <h3 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Fiche technique
             </h3>
             <dl className="space-y-2 text-sm">
@@ -99,7 +99,7 @@ export default function VehicleDetailModal({ open, onClose, vehicle, onEdit }: V
                 ['Acquis le', formatDate(vehicle.acquiredAt)],
                 ['Prix d’achat', formatMoney(vehicle.purchasePrice, currency)],
               ].map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-4 border-b border-stroke/50 pb-2 dark:border-[#2C303B]/60">
+                <div key={label} className="flex justify-between gap-4 border-b border-stroke/50 pb-2 dark:border-[#353E4D]/60">
                   <dt className="text-body dark:text-body-dark">{label}</dt>
                   <dd className="text-right font-semibold text-dark dark:text-white">{value}</dd>
                 </div>
@@ -108,7 +108,7 @@ export default function VehicleDetailModal({ open, onClose, vehicle, onEdit }: V
           </div>
 
           <div>
-            <h3 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <h3 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Affectation en cours
             </h3>
             {assignment && driver ? (
@@ -128,20 +128,20 @@ export default function VehicleDetailModal({ open, onClose, vehicle, onEdit }: V
                 </div>
               </div>
             ) : (
-              <p className="border border-stroke/70 p-4 text-sm text-body dark:border-[#2C303B] dark:text-body-dark">
+              <p className="border border-stroke/70 p-4 text-sm text-body dark:border-[#353E4D] dark:text-body-dark">
                 Aucune affectation active.
               </p>
             )}
 
-            <h3 className="mb-3 mt-6 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <h3 className="mb-3 mt-6 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Rentabilité
             </h3>
             <dl className="space-y-2 text-sm">
-              <div className="flex justify-between border-b border-stroke/50 pb-2 dark:border-[#2C303B]/60">
+              <div className="flex justify-between border-b border-stroke/50 pb-2 dark:border-[#353E4D]/60">
                 <dt className="text-body dark:text-body-dark">Recettes cumulées</dt>
                 <dd className="font-semibold text-success">{formatMoney(revenue, currency)}</dd>
               </div>
-              <div className="flex justify-between border-b border-stroke/50 pb-2 dark:border-[#2C303B]/60">
+              <div className="flex justify-between border-b border-stroke/50 pb-2 dark:border-[#353E4D]/60">
                 <dt className="text-body dark:text-body-dark">Dépenses cumulées</dt>
                 <dd className="font-semibold text-danger">{formatMoney(expenses, currency)}</dd>
               </div>
@@ -157,17 +157,17 @@ export default function VehicleDetailModal({ open, onClose, vehicle, onEdit }: V
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div>
-            <h3 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <h3 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Entretiens récents
             </h3>
             <div className="space-y-2">
               {maintenance.length === 0 && (
-                <p className="border border-stroke/70 p-4 text-sm text-body dark:border-[#2C303B] dark:text-body-dark">
+                <p className="border border-stroke/70 p-4 text-sm text-body dark:border-[#353E4D] dark:text-body-dark">
                   Aucun entretien programmé.
                 </p>
               )}
               {maintenance.map((task) => (
-                <div key={task.id} className="flex items-center justify-between gap-3 border border-stroke/70 p-3 dark:border-[#2C303B]">
+                <div key={task.id} className="flex items-center justify-between gap-3 border border-stroke/70 p-3 dark:border-[#353E4D]">
                   <div className="min-w-0">
                     <p className="truncate text-xs font-semibold text-dark dark:text-white">
                       <FiTool className="mr-1 inline h-3 w-3" />
@@ -184,17 +184,17 @@ export default function VehicleDetailModal({ open, onClose, vehicle, onEdit }: V
           </div>
 
           <div>
-            <h3 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <h3 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Documents
             </h3>
             <div className="space-y-2">
               {documents.length === 0 && (
-                <p className="border border-stroke/70 p-4 text-sm text-body dark:border-[#2C303B] dark:text-body-dark">
+                <p className="border border-stroke/70 p-4 text-sm text-body dark:border-[#353E4D] dark:text-body-dark">
                   Aucun document rattaché.
                 </p>
               )}
               {documents.map((document) => (
-                <div key={document.id} className="flex items-center justify-between gap-3 border border-stroke/70 p-3 dark:border-[#2C303B]">
+                <div key={document.id} className="flex items-center justify-between gap-3 border border-stroke/70 p-3 dark:border-[#353E4D]">
                   <div className="min-w-0">
                     <p className="truncate text-xs font-semibold text-dark dark:text-white">{document.title}</p>
                     <p className="text-[11px] text-body dark:text-body-dark">
@@ -211,7 +211,7 @@ export default function VehicleDetailModal({ open, onClose, vehicle, onEdit }: V
 
         {vehicle.notes && (
           <div>
-            <h3 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <h3 className="mb-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Observations
             </h3>
             <p className="text-sm leading-relaxed text-body dark:text-body-dark">{vehicle.notes}</p>

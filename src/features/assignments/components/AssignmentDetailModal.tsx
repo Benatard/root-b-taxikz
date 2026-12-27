@@ -87,8 +87,8 @@ export default function AssignmentDetailModal({
     >
       <div className="space-y-6">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">Statut</p>
+          <div className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">Statut</p>
             <div className="mt-1.5">
               <Badge tone={assignment.status === 'active' ? 'success' : assignment.status === 'ended' ? 'neutral' : 'danger'}>
                 {statusLabels[assignment.status]}
@@ -100,8 +100,8 @@ export default function AssignmentDetailModal({
             { label: 'Encaissé', value: formatMoney(paid, currency) },
             { label: 'Taux', value: `${rate}%` },
           ].map((item) => (
-            <div key={item.label} className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <div key={item.label} className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
                 {item.label}
               </p>
               <p className="mt-1.5 text-sm font-bold text-dark dark:text-white">{item.value}</p>
@@ -111,7 +111,7 @@ export default function AssignmentDetailModal({
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div>
-            <h3 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <h3 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Conditions actuelles
             </h3>
             <dl className="space-y-2 text-sm">
@@ -124,7 +124,7 @@ export default function AssignmentDetailModal({
                 ['Échéances', formatNumber(dues.length)],
                 ['Reste dû', formatMoney(remaining, currency)],
               ].map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-4 border-b border-stroke/50 pb-2 dark:border-[#2C303B]/60">
+                <div key={label} className="flex justify-between gap-4 border-b border-stroke/50 pb-2 dark:border-[#353E4D]/60">
                   <dt className="text-body dark:text-body-dark">{label}</dt>
                   <dd className="text-right font-semibold text-dark dark:text-white">{value}</dd>
                 </div>
@@ -132,7 +132,7 @@ export default function AssignmentDetailModal({
             </dl>
           </div>
           <div>
-            <h3 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <h3 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Clauses
             </h3>
             <div className="space-y-3 text-sm">
@@ -153,11 +153,11 @@ export default function AssignmentDetailModal({
         </div>
 
         <div>
-          <h3 className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+          <h3 className="mb-3 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
             <FiCalendar className="h-3.5 w-3.5" />
             Historique des conditions
           </h3>
-          <div className="overflow-x-auto border border-stroke/70 dark:border-[#2C303B]">
+          <div className="overflow-x-auto border border-stroke/70 dark:border-[#353E4D]">
             <table className="table-root">
               <thead>
                 <tr>
@@ -191,10 +191,10 @@ export default function AssignmentDetailModal({
         </div>
 
         <div>
-          <h3 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+          <h3 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
             Dernières échéances
           </h3>
-          <div className="overflow-x-auto border border-stroke/70 dark:border-[#2C303B]">
+          <div className="overflow-x-auto border border-stroke/70 dark:border-[#353E4D]">
             <table className="table-root">
               <thead>
                 <tr>

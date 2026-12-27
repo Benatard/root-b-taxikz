@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import {
   FiAlertTriangle,
@@ -194,6 +195,43 @@ export default function DailySheetPage() {
 
   const validatedBy = session ? db.users.find((user) => user.id === session.userId) : undefined
 
+  const renderState = (row: SheetRow, line: LineState) => {
+    const changed = isChanged(row, line)
+    const amount = amountOf(line)
+    return (
+      <>
+        {changed ? (
+          <span className="font-semibold text-warning">
+            {row.saved.length ? 'Correction' : amount > 0 ? 'À valider' : '—'}
+          </span>
+        ) : row.saved.length ? (
+          <span className="inline-flex items-center gap-2 font-semibold text-success">
+            Enregistré
+            <button
+              type="button"
+              className="btn-icon"
+              title="Imprimer le reçu"
+              onClick={() => openReceipt(row.saved, db)}
+            >
+              <FiPrinter className="h-3.5 w-3.5" />
+            </button>
+          </span>
+        ) : row.expected > 0 ? (
+          <span className="text-danger">Non versé</span>
+        ) : (
+          '—'
+        )}
+        {line.checked && amount > 0 && row.expected > 0 && amount !== row.expected && (
+          <span className="block text-body dark:text-body-dark">
+            {amount < row.expected
+              ? `${formatMoney(row.expected - amount, currency)} en dette`
+              : `${formatMoney(amount - row.expected, currency)} sur les retards`}
+          </span>
+        )}
+      </>
+    )
+  }
+
   return (
     <div className="reveal pb-24">
       <PageHeader
@@ -236,7 +274,7 @@ export default function DailySheetPage() {
         )
       )}
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
         <StatCard label="Attendu ce jour" value={formatMoney(totals.expected, currency)} icon={FiDollarSign} tone="primary" />
         <StatCard label="Versé (coché)" value={formatMoney(totals.received, currency)} icon={FiCheckCircle} tone="success" hint={`${formatNumber(totals.paidCount)} chauffeur(s)`} />
         <StatCard label="N’ont pas versé" value={formatNumber(totals.missingCount)} icon={FiUsers} tone="danger" hint="Restent en dette" />
@@ -244,7 +282,7 @@ export default function DailySheetPage() {
       </div>
 
       <div className="card-root">
-        <div className="grid grid-cols-1 gap-3 border-b border-stroke/70 p-4 dark:border-[#2C303B] lg:grid-cols-[1fr_auto_auto] lg:items-center">
+        <div className="grid grid-cols-1 gap-3 border-b border-stroke/70 p-4 dark:border-[#353E4D] lg:grid-cols-[1fr_auto_auto] lg:items-center">
           <div className="relative">
             <FiSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-body" />
             <input
@@ -256,11 +294,11 @@ export default function DailySheetPage() {
           </div>
           {canRecord && (
             <div className="flex gap-2">
-              <button type="button" className="btn-ghost-root px-3 py-1.5 text-xs" onClick={() => setAll(true)}>
+              <button type="button" className="btn-ghost-root px-3 text-[13px]" onClick={() => setAll(true)}>
                 <FiCheckSquare className="h-3.5 w-3.5" />
                 Tout cocher
               </button>
-              <button type="button" className="btn-ghost-root px-3 py-1.5 text-xs" onClick={() => setAll(false)}>
+              <button type="button" className="btn-ghost-root px-3 text-[13px]" onClick={() => setAll(false)}>
                 <FiSquare className="h-3.5 w-3.5" />
                 Tout décocher
               </button>
@@ -279,7 +317,8 @@ export default function DailySheetPage() {
             description="Aucune échéance ne tombe à cette date. Cochez « Afficher toutes les affectations actives » pour saisir un versement quand même."
           />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto md:block">
             <table className="table-root">
               <thead>
                 <tr>
@@ -295,8 +334,6 @@ export default function DailySheetPage() {
               <tbody>
                 {visible.map((row) => {
                   const line = lineOf(row)
-                  const changed = isChanged(row, line)
-                  const amount = amountOf(line)
                   return (
                     <tr key={row.assignment.id} className={line.checked ? '' : 'opacity-80'}>
                       <td>
@@ -350,34 +387,7 @@ export default function DailySheetPage() {
                         </select>
                       </td>
                       <td className="whitespace-nowrap text-[11px]">
-                        {changed ? (
-                          <span className="font-semibold text-warning">
-                            {row.saved.length ? 'Correction' : amount > 0 ? 'À valider' : '—'}
-                          </span>
-                        ) : row.saved.length ? (
-                          <span className="inline-flex items-center gap-2 font-semibold text-success">
-                            Enregistré
-                            <button
-                              type="button"
-                              className="btn-icon"
-                              title="Imprimer le reçu"
-                              onClick={() => openReceipt(row.saved, db)}
-                            >
-                              <FiPrinter className="h-3.5 w-3.5" />
-                            </button>
-                          </span>
-                        ) : row.expected > 0 ? (
-                          <span className="text-danger">Non versé</span>
-                        ) : (
-                          '—'
-                        )}
-                        {line.checked && amount > 0 && row.expected > 0 && amount !== row.expected && (
-                          <span className="block text-body dark:text-body-dark">
-                            {amount < row.expected
-                              ? `${formatMoney(row.expected - amount, currency)} en dette`
-                              : `${formatMoney(amount - row.expected, currency)} sur les retards`}
-                          </span>
-                        )}
+                        {renderState(row, line)}
                       </td>
                     </tr>
                   )
@@ -385,6 +395,67 @@ export default function DailySheetPage() {
               </tbody>
             </table>
           </div>
+          <ul className="divide-y divide-stroke/70 dark:divide-[#353E4D] md:hidden">
+            {visible.map((row) => {
+              const line = lineOf(row)
+              return (
+                <li key={row.assignment.id} className={`p-4 ${line.checked ? 'bg-primary/[0.03]' : ''}`}>
+                  <label className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-5 w-5 flex-shrink-0"
+                      checked={line.checked}
+                      disabled={!canRecord}
+                      onChange={(event) => edit(row, { checked: event.target.checked })}
+                      aria-label={`${driverName(row.driver)} a versé`}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-dark dark:text-white">{driverName(row.driver)}</span>
+                      <span className="block text-[11px] text-body dark:text-body-dark">
+                        {row.vehicle?.plate ?? '—'} · {row.assignment.number}
+                      </span>
+                    </span>
+                    <span className="flex-shrink-0 text-right">
+                      <span className="block text-sm font-bold text-dark dark:text-white">
+                        {formatMoney(row.expected, currency)}
+                      </span>
+                      {row.arrears > 0 && (
+                        <span className="block text-[11px] font-semibold text-danger">
+                          + {formatMoney(row.arrears, currency)} de retard
+                        </span>
+                      )}
+                    </span>
+                  </label>
+                  <div className="mt-3 grid grid-cols-2 gap-2 pl-8">
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      className="input-root py-2 text-sm"
+                      value={line.amount}
+                      disabled={!canRecord}
+                      onChange={(event) => edit(row, { amount: event.target.value, checked: event.target.value !== '' })}
+                      aria-label={`Montant versé par ${driverName(row.driver)}`}
+                    />
+                    <select
+                      className="input-root py-2 text-sm"
+                      value={line.method}
+                      disabled={!canRecord}
+                      onChange={(event) => edit(row, { method: event.target.value as PaymentMethod })}
+                      aria-label={`Mode de paiement de ${driverName(row.driver)}`}
+                    >
+                      <option value="cash">Espèces</option>
+                      <option value="mobile">Mobile Money</option>
+                      <option value="transfer">Virement</option>
+                      <option value="other">Autre</option>
+                    </select>
+                  </div>
+                  <div className="mt-2 pl-8 text-[11px]">{renderState(row, line)}</div>
+                </li>
+              )
+            })}
+          </ul>
+          </>
         )}
       </div>
 
@@ -446,9 +517,12 @@ export default function DailySheetPage() {
         )}
       </div>
 
-      {canRecord && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-stroke/70 bg-white/95 px-4 py-3 backdrop-blur dark:border-[#2C303B] dark:bg-[#1A1F2B]/95 lg:left-[268px]">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+      {/* Portail : l'animation .reveal de la page crée un bloc conteneur qui
+          décalerait cette barre « fixed » au lieu de la coller au bas de l'écran. */}
+      {canRecord &&
+        createPortal(
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-stroke/70 bg-white/95 py-3 shadow-[0_-8px_24px_rgba(18,23,35,0.06)] backdrop-blur dark:border-[#353E4D] dark:bg-[#232A36]/95 lg:left-[268px]">
+          <div className="page-container flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-body dark:text-body-dark">
               {formatNumber(totals.paidCount)} versé(s) ·{' '}
               <strong className="text-dark dark:text-white">{formatMoney(totals.received, currency)}</strong>
@@ -464,8 +538,9 @@ export default function DailySheetPage() {
               {validated ? 'Enregistrer les corrections' : 'Valider la journée'}
             </button>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   )
 }

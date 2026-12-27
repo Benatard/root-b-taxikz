@@ -161,7 +161,7 @@ export default function MaintenancePage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
         <StatCard label="Pannes ouvertes" value={formatNumber(stats.open)} icon={FiAlertTriangle} hint="À diagnostiquer ou réparer" tone="danger" />
         <StatCard label="En réparation" value={formatNumber(stats.repairing)} icon={FiTool} hint="Interventions en cours" tone="warning" />
         <StatCard label="Réparées" value={formatNumber(stats.repaired)} icon={FiCheckCircle} hint="À clôturer" tone="success" />
@@ -169,7 +169,7 @@ export default function MaintenancePage() {
       </div>
 
       <div className="card-root">
-        <div className="flex flex-col gap-3 border-b border-stroke/70 p-4 dark:border-[#2C303B] lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 border-b border-stroke/70 p-4 dark:border-[#353E4D] lg:flex-row lg:items-center lg:justify-between">
           <div className="flex-1">
             <Tabs
               value={tab}
@@ -185,7 +185,7 @@ export default function MaintenancePage() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 border-b border-stroke/70 p-4 dark:border-[#2C303B] lg:flex-row lg:items-center">
+        <div className="flex flex-col gap-3 border-b border-stroke/70 p-4 dark:border-[#353E4D] lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <FiSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-body" />
             <input

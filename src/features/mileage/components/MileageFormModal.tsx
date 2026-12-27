@@ -125,7 +125,7 @@ export default function MileageFormModal({ open, onClose }: MileageFormModalProp
           </div>
         </div>
         {vehicle && (
-          <p className="border border-stroke/70 px-3 py-2 text-xs text-body dark:border-[#2C303B] dark:text-body-dark">
+          <p className="border border-stroke/70 px-3 py-2 text-xs text-body dark:border-[#353E4D] dark:text-body-dark">
             Dernier relevé : <strong className="text-dark dark:text-white">{formatNumber(vehicle.mileage)} km</strong>
           </p>
         )}

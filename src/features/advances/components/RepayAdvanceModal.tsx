@@ -86,16 +86,16 @@ export default function RepayAdvanceModal({ open, onClose, advance }: RepayAdvan
     >
       <form id="repay-form" onSubmit={onSubmit} className="space-y-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">Avance</p>
+          <div className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">Avance</p>
             <p className="mt-1 text-sm font-bold text-dark dark:text-white">{formatMoney(advance.amount, currency)}</p>
           </div>
-          <div className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">Déjà remboursé</p>
+          <div className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">Déjà remboursé</p>
             <p className="mt-1 text-sm font-bold text-success">{formatMoney(advance.repaidAmount, currency)}</p>
           </div>
-          <div className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">Solde</p>
+          <div className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">Solde</p>
             <p className="mt-1 text-sm font-bold text-danger">{formatMoney(balance, currency)}</p>
           </div>
         </div>
@@ -125,17 +125,17 @@ export default function RepayAdvanceModal({ open, onClose, advance }: RepayAdvan
         </div>
 
         <div>
-          <h3 className="mb-2 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+          <h3 className="mb-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
             Remboursements précédents
           </h3>
           <div className="space-y-2">
             {repayments.length === 0 && (
-              <p className="border border-stroke/70 p-3 text-xs text-body dark:border-[#2C303B] dark:text-body-dark">
+              <p className="border border-stroke/70 p-3 text-xs text-body dark:border-[#353E4D] dark:text-body-dark">
                 Aucun remboursement enregistré.
               </p>
             )}
             {repayments.map((repayment) => (
-              <div key={repayment.id} className="flex items-center justify-between gap-3 border border-stroke/70 p-3 text-xs dark:border-[#2C303B]">
+              <div key={repayment.id} className="flex items-center justify-between gap-3 border border-stroke/70 p-3 text-xs dark:border-[#353E4D]">
                 <span>{formatDate(repayment.date)} · {methodLabels[repayment.method]}</span>
                 <strong className="text-success">{formatMoney(repayment.amount, currency)}</strong>
               </div>

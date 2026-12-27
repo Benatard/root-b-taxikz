@@ -17,10 +17,10 @@ export default function EmptyState({
 }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-      <span className="flex h-14 w-14 items-center justify-center bg-primary/10 text-primary">
-        <Icon className="h-6 w-6" />
+      <span className="flex h-12 w-12 items-center justify-center border border-primary/25 bg-primary/[0.08] text-primary shadow-[0_0_24px_rgba(74,108,247,0.15)] dark:text-primary-light">
+        <Icon className="h-5 w-5" />
       </span>
-      <h3 className="mt-4 text-base font-bold text-black dark:text-white">{title}</h3>
+      <h3 className="mt-4 text-[15px] font-semibold text-black dark:text-white">{title}</h3>
       {description && (
         <p className="mt-1.5 max-w-sm text-sm text-body dark:text-body-dark">{description}</p>
       )}

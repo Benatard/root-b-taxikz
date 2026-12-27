@@ -11,6 +11,7 @@ import {
   getDriverAssignment,
   getDriverDebt,
   getDriverDues,
+  localDayKey,
   getDriverPaymentRate,
   getDriverPayments,
   getVehicle,
@@ -38,7 +39,9 @@ export default function DriverDetailModal({ open, onClose, driver, onEdit }: Dri
   const debt = getDriverDebt(db, driver.id)
   const rate = getDriverPaymentRate(db, driver.id)
   const payments = getDriverPayments(db, driver.id).slice(0, 6)
-  const dues = getDriverDues(db, driver.id).slice(0, 6)
+  const todayKey = localDayKey(new Date())
+  const pastDues = getDriverDues(db, driver.id).filter((due) => localDayKey(due.dueDate) <= todayKey)
+  const dues = pastDues.slice(0, 6)
   const advances = getDriverAdvances(db, driver.id).filter((item) => advanceBalance(item) > 0)
 
   return (
@@ -76,8 +79,8 @@ export default function DriverDetailModal({ open, onClose, driver, onEdit }: Dri
               ),
             },
           ].map((item) => (
-            <div key={item.label} className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <div key={item.label} className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
                 {item.label}
               </p>
               <div className="mt-1.5 text-sm font-bold text-dark dark:text-white">{item.value}</div>
@@ -87,7 +90,7 @@ export default function DriverDetailModal({ open, onClose, driver, onEdit }: Dri
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div>
-            <h3 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <h3 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Informations personnelles
             </h3>
             <dl className="space-y-2 text-sm">
@@ -100,7 +103,7 @@ export default function DriverDetailModal({ open, onClose, driver, onEdit }: Dri
                 ['Permis', `${driver.licenseNumber} (${driver.licenseCategory})`],
                 ['Permis expire', driver.licenseExpiresAt ? formatDate(driver.licenseExpiresAt) : '—'],
               ].map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-4 border-b border-stroke/50 pb-2 dark:border-[#2C303B]/60">
+                <div key={label} className="flex justify-between gap-4 border-b border-stroke/50 pb-2 dark:border-[#353E4D]/60">
                   <dt className="text-body dark:text-body-dark">{label}</dt>
                   <dd className="text-right font-semibold text-dark dark:text-white">{value}</dd>
                 </div>
@@ -109,7 +112,7 @@ export default function DriverDetailModal({ open, onClose, driver, onEdit }: Dri
           </div>
 
           <div>
-            <h3 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <h3 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Affectation en cours
             </h3>
             {assignment && vehicle ? (
@@ -131,12 +134,12 @@ export default function DriverDetailModal({ open, onClose, driver, onEdit }: Dri
                 </div>
               </div>
             ) : (
-              <p className="border border-stroke/70 p-4 text-sm text-body dark:border-[#2C303B] dark:text-body-dark">
+              <p className="border border-stroke/70 p-4 text-sm text-body dark:border-[#353E4D] dark:text-body-dark">
                 Aucune affectation active.
               </p>
             )}
 
-            <h3 className="mb-3 mt-6 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <h3 className="mb-3 mt-6 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Observations
             </h3>
             <p className="text-sm leading-relaxed text-body dark:text-body-dark">
@@ -146,10 +149,10 @@ export default function DriverDetailModal({ open, onClose, driver, onEdit }: Dri
         </div>
 
         <div>
-          <h3 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+          <h3 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
             Dernières échéances
           </h3>
-          <div className="overflow-x-auto border border-stroke/70 dark:border-[#2C303B]">
+          <div className="overflow-x-auto border border-stroke/70 dark:border-[#353E4D]">
             <table className="table-root">
               <thead>
                 <tr>
@@ -189,10 +192,10 @@ export default function DriverDetailModal({ open, onClose, driver, onEdit }: Dri
         </div>
 
         <div>
-          <h3 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+          <h3 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
             Derniers versements
           </h3>
-          <div className="overflow-x-auto border border-stroke/70 dark:border-[#2C303B]">
+          <div className="overflow-x-auto border border-stroke/70 dark:border-[#353E4D]">
             <table className="table-root">
               <thead>
                 <tr>
@@ -212,7 +215,7 @@ export default function DriverDetailModal({ open, onClose, driver, onEdit }: Dri
                 )}
                 {payments.map((payment) => (
                   <tr key={payment.id}>
-                    <td className="text-xs font-semibold text-primary">{payment.receiptNumber}</td>
+                    <td className="whitespace-nowrap font-mono text-xs font-medium text-primary dark:text-primary-light">{payment.receiptNumber}</td>
                     <td className="text-xs text-body dark:text-body-dark">{formatPeriodLabel(payment.periodLabel)}</td>
                     <td className="whitespace-nowrap text-xs">{formatDate(payment.date)}</td>
                     <td className="text-right text-xs font-bold">
@@ -236,7 +239,7 @@ export default function DriverDetailModal({ open, onClose, driver, onEdit }: Dri
             </strong>
           </span>
           <span>
-            Échéances : <strong className="text-dark dark:text-white">{formatNumber(dues.length)}</strong>
+            Échéances : <strong className="text-dark dark:text-white">{formatNumber(pastDues.length)}</strong>
           </span>
         </div>
       </div>

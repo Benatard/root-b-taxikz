@@ -137,7 +137,7 @@ export default function DocumentsPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
         <StatCard label="Documents" value={formatNumber(stats.total)} icon={FiFileText} hint="Fichiers enregistrés" />
         <StatCard label="Valides" value={formatNumber(stats.valid)} icon={FiCheckCircle} hint="Aucune échéance proche" tone="success" />
         <StatCard label="Bientôt expirés" value={formatNumber(stats.soon)} icon={FiClock} hint="Moins de 30 jours" tone="warning" />
@@ -145,7 +145,7 @@ export default function DocumentsPage() {
       </div>
 
       <div className="card-root">
-        <div className="grid grid-cols-1 gap-3 border-b border-stroke/70 p-4 dark:border-[#2C303B] lg:grid-cols-[1fr_220px_190px] lg:items-center">
+        <div className="grid grid-cols-1 gap-3 border-b border-stroke/70 p-4 dark:border-[#353E4D] lg:grid-cols-[1fr_220px_190px] lg:items-center">
           <div className="relative">
             <FiSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-body" />
             <input

@@ -99,7 +99,7 @@ export default function AdvancesPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
         <StatCard label="Avances accordées" value={formatMoney(stats.total, currency)} icon={FiDollarSign} hint="Cumul historique" />
         <StatCard label="Solde à récupérer" value={formatMoney(stats.outstanding, currency)} icon={FiCreditCard} hint="Avances non remboursées" tone="warning" />
         <StatCard label="Déjà récupéré" value={formatMoney(stats.recovered, currency)} icon={FiTrendingUp} hint="Remboursements reçus" tone="success" />
@@ -107,7 +107,7 @@ export default function AdvancesPage() {
       </div>
 
       <div className="card-root">
-        <div className="flex flex-col gap-3 border-b border-stroke/70 p-4 dark:border-[#2C303B] lg:flex-row lg:items-center">
+        <div className="flex flex-col gap-3 border-b border-stroke/70 p-4 dark:border-[#353E4D] lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <FiSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-body" />
             <input
@@ -159,7 +159,7 @@ export default function AdvancesPage() {
                   const balance = advanceBalance(advance)
                   return (
                     <tr key={advance.id}>
-                      <td className="whitespace-nowrap text-xs font-semibold text-primary">{advance.reference}</td>
+                      <td className="whitespace-nowrap font-mono text-xs font-medium text-primary dark:text-primary-light">{advance.reference}</td>
                       <td className="whitespace-nowrap text-xs">{formatDate(advance.date)}</td>
                       <td className="text-xs">
                         <p className="font-semibold text-dark dark:text-white">{driverName(driver)}</p>

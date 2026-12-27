@@ -36,7 +36,7 @@ export function AccessDenied({ module }: { module: ModuleKey }) {
       <span className="flex h-14 w-14 items-center justify-center bg-danger/10 text-danger">
         <FiLock className="h-6 w-6" />
       </span>
-      <p className="mt-4 text-[11px] font-bold uppercase tracking-widest text-danger">
+      <p className="mt-4 font-mono text-[11px] font-semibold uppercase tracking-wider text-danger">
         Accès restreint
       </p>
       <h1 className="mt-2 text-xl font-extrabold text-black dark:text-white">

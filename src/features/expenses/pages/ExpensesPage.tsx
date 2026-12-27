@@ -13,6 +13,8 @@ import { useData } from '../../../app/DataProvider'
 import { useToast } from '../../../app/ToastProvider'
 import EmptyState from '../../../components/ui/EmptyState'
 import PageHeader from '../../../components/ui/PageHeader'
+import ShowMore from '../../../components/ui/ShowMore'
+import { usePaged } from '../../../hooks/usePaged'
 import StatCard from '../../../components/ui/StatCard'
 import { MethodBadge } from '../../../components/ui/StatusBadge'
 import { downloadCsv } from '../../../lib/csv'
@@ -79,6 +81,7 @@ export default function ExpensesPage() {
       })
       .sort((a, b) => b.date.localeCompare(a.date))
   }, [db, search, categoryFilter, fromDate, toDate])
+  const paged = usePaged(filtered, [search, categoryFilter, fromDate, toDate].join('|'))
 
   const filteredTotal = filtered.reduce((total, expense) => total + expense.amount, 0)
 
@@ -123,7 +126,7 @@ export default function ExpensesPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
         <StatCard label="Dépenses du jour" value={formatMoney(stats.today, currency)} icon={FiCalendar} hint="Sorties enregistrées aujourd'hui" tone="warning" />
         <StatCard label="Dépenses du mois" value={formatMoney(stats.month, currency)} icon={FiTrendingDown} hint="Mois en cours" tone="danger" />
         <StatCard label="Total historique" value={formatMoney(stats.total, currency)} icon={FiCreditCard} hint="Toutes les dépenses" />
@@ -131,7 +134,7 @@ export default function ExpensesPage() {
       </div>
 
       <div className="card-root">
-        <div className="grid grid-cols-1 gap-3 border-b border-stroke/70 p-4 dark:border-[#2C303B] lg:grid-cols-[1fr_200px_170px_170px] lg:items-center">
+        <div className="grid grid-cols-1 gap-3 border-b border-stroke/70 p-4 dark:border-[#353E4D] lg:grid-cols-[1fr_200px_170px_170px] lg:items-center">
           <div className="relative">
             <FiSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-body" />
             <input
@@ -153,8 +156,8 @@ export default function ExpensesPage() {
           <input type="date" className="input-root" value={toDate} onChange={(event) => setToDate(event.target.value)} aria-label="Au" />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stroke/70 bg-gray2/50 px-4 py-2.5 text-xs text-body dark:border-[#2C303B] dark:bg-[#242A36] dark:text-body-dark">
-          <span>{formatNumber(filtered.length)} dépense(s) affichée(s)</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stroke/70 bg-gray2/50 px-4 py-2.5 text-xs text-body dark:border-[#353E4D] dark:bg-[#232A36] dark:text-body-dark">
+          <span>{formatNumber(filtered.length)} dépense(s) trouvée(s)</span>
           <span>
             Total filtré : <strong className="text-dark dark:text-white">{formatMoney(filteredTotal, currency)}</strong>
           </span>
@@ -189,12 +192,12 @@ export default function ExpensesPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((expense) => {
+                {paged.visible.map((expense) => {
                   const vehicle = getVehicle(db, expense.vehicleId)
                   const driver = getDriver(db, expense.driverId)
                   return (
                     <tr key={expense.id}>
-                      <td className="whitespace-nowrap text-xs font-semibold text-primary">{expense.reference}</td>
+                      <td className="whitespace-nowrap font-mono text-xs font-medium text-primary dark:text-primary-light">{expense.reference}</td>
                       <td className="whitespace-nowrap text-xs">{formatDate(expense.date)}</td>
                       <td className="text-xs">{expenseCategoryLabels[expense.category]}</td>
                       <td>
@@ -233,6 +236,7 @@ export default function ExpensesPage() {
             </table>
           </div>
         )}
+        <ShowMore shown={paged.visible.length} total={paged.total} onMore={paged.showMore} onAll={paged.showAll} />
       </div>
 
       {canManage && <ExpenseFormModal open={formOpen} onClose={() => setFormOpen(false)} />}

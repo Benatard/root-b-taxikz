@@ -1,7 +1,7 @@
 import {
   FiAlertTriangle,
   FiArrowRight,
-  FiBarChart2,
+  FiFileText,
   FiCheckCircle,
   FiCreditCard,
   FiDollarSign,
@@ -25,6 +25,7 @@ import {
   getPaymentsByDay,
   getTopDrivers,
   getTopVehicles,
+  localDayKey,
   resolveDueStatus,
   vehicleLabel,
   formatPeriodLabel,
@@ -55,9 +56,10 @@ export default function DashboardPage() {
   )
   const maxDriver = Math.max(...topDrivers.map((item) => item.paid), 1)
 
-  const recentPayments = db.payments.slice(0, 7)
+  const recentPayments = [...db.payments].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7)
+  const todayKey = localDayKey(new Date())
   const todayDue = db.dues
-    .filter((due) => resolveDueStatus(due) !== 'waived')
+    .filter((due) => resolveDueStatus(due) !== 'waived' && localDayKey(due.dueDate) <= todayKey)
     .sort((a, b) => b.dueDate.localeCompare(a.dueDate))
     .slice(0, 6)
 
@@ -85,39 +87,37 @@ export default function DashboardPage() {
         }
       />
 
-      <section className="relative mb-6 overflow-hidden bg-gradient-to-r from-primary to-[#3B5BDB] p-6 sm:p-8">
-        <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/15 blur-3xl" />
-        <div className="absolute -bottom-28 -left-20 h-72 w-72 rounded-full bg-black/10 blur-3xl" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.14)_1px,transparent_0)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_75%)]" />
-        <div className="relative grid grid-cols-1 gap-8 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+      <section className="bg-grid relative mb-6 overflow-hidden border border-primary/40 bg-[#13171F] shadow-glow">
+        <div className="pointer-events-none absolute -left-32 -top-40 h-80 w-80 rounded-full bg-primary/25 blur-[100px]" />
+        <div className="flex items-center gap-2 border-b border-white/[0.07] px-4 py-2.5 font-mono text-[11px] text-white/45 sm:px-6">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+          </span>
+          synthèse du jour
+          <span className="text-white/20">·</span>
+          <span className="truncate">{db.company.name.toLowerCase()}</span>
+        </div>
+        <div className="relative grid grid-cols-1 gap-8 p-5 sm:p-6 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:p-8">
           <div>
-            <span className="inline-flex items-center gap-2 bg-white/15 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-white">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
-              </span>
-              Synthèse du jour
-            </span>
-            <h2 className="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl md:text-[34px]">
-              Votre parc, vos recettes, vos alertes.
+            <h2 className="text-[26px] font-bold leading-[1.1] tracking-[-0.03em] text-white sm:text-[34px]">
+              Votre parc, vos recettes,{' '}
+              <span className="text-primary-light [text-shadow:0_0_24px_rgba(74,108,247,0.55)]">vos alertes.</span>
             </h2>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/80">
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/60">
               {stats.activeAssignments} affectations en cours, {stats.vehiclesInService} véhicules en
               service et {stats.overdueDrivers} chauffeur(s) en retard de versement.
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-6 flex flex-wrap gap-2">
               {canSeeVehicles && (
-                <Link
-                  to="/app/vehicules"
-                  className="inline-flex items-center gap-2 bg-white px-5 py-2.5 text-sm font-semibold text-primary transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg"
-                >
+                <Link to="/app/vehicules" className="btn-primary-root">
                   Voir le parc <FiArrowRight className="h-4 w-4" />
                 </Link>
               )}
               {canSeeMaintenance && (
                 <Link
                   to="/app/maintenance"
-                  className="inline-flex items-center gap-2 border border-white/25 bg-black/20 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-black/35"
+                  className="inline-flex items-center gap-2 border border-white/15 bg-white/[0.03] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:border-white/30 hover:bg-white/[0.07]"
                 >
                   Maintenance <FiTool className="h-4 w-4" />
                 </Link>
@@ -125,42 +125,46 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-px border border-white/[0.08] bg-white/[0.08]">
             {[
               {
                 label: 'Attendu aujourd’hui',
                 value: formatMoney(stats.expectedToday, currency),
                 icon: FiDollarSign,
+                tone: 'text-white',
               },
               {
                 label: 'Reçu aujourd’hui',
                 value: formatMoney(stats.receivedToday, currency),
                 icon: FiCreditCard,
+                tone: 'text-success',
               },
               {
                 label: 'Restant aujourd’hui',
                 value: formatMoney(stats.remainingToday, currency),
                 icon: FiTrendingDown,
+                tone: 'text-white',
               },
               {
                 label: 'Dettes totales',
                 value: formatMoney(stats.totalDebt, currency),
                 icon: FiAlertTriangle,
+                tone: 'text-warning',
               },
-            ].map(({ label, value, icon: Icon }) => (
-              <div key={label} className="border border-white/15 bg-white/10 p-4 backdrop-blur-sm">
-                <Icon className="h-5 w-5 text-white/80" />
-                <p className="mt-3 text-lg font-extrabold text-white">{value}</p>
-                <p className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-white/65">
-                  {label}
+            ].map(({ label, value, icon: Icon, tone }) => (
+              <div key={label} className="min-w-0 bg-[#1B2029] p-4">
+                <p className="flex items-start gap-1.5 font-mono text-[10px] uppercase leading-tight tracking-wide text-white/45">
+                  <Icon className="h-3.5 w-3.5 flex-shrink-0" />
+                  <span>{label}</span>
                 </p>
+                <p className={`mt-2 truncate text-lg font-bold tabular-nums tracking-tight sm:text-xl ${tone}`}>{value}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Véhicules"
           value={formatNumber(stats.vehiclesTotal)}
@@ -213,7 +217,7 @@ export default function DashboardPage() {
         <StatCard
           label="Documents à surveiller"
           value={formatNumber(stats.expiringDocuments)}
-          icon={FiBarChart2}
+          icon={FiFileText}
           hint="Expirés ou expirant sous 30 jours"
           tone="info"
         />
@@ -224,7 +228,7 @@ export default function DashboardPage() {
           <div className="card-root p-5 sm:p-6">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
                   Flux financiers
                 </p>
                 <h2 className="mt-1 text-lg font-extrabold text-black dark:text-white">
@@ -269,9 +273,9 @@ export default function DashboardPage() {
 
           {canSeePayments && (
             <div className="card-root">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stroke/70 px-5 py-4 dark:border-[#2C303B] sm:px-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stroke/70 px-5 py-4 dark:border-[#353E4D] sm:px-6">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
                     Encaissements
                   </p>
                   <h2 className="mt-1 text-lg font-extrabold text-black dark:text-white">
@@ -302,7 +306,7 @@ export default function DashboardPage() {
                       const driver = db.drivers.find((item) => item.id === payment.driverId)
                       return (
                         <tr key={payment.id}>
-                          <td className="text-xs font-semibold text-primary">
+                          <td className="whitespace-nowrap font-mono text-xs font-medium text-primary dark:text-primary-light">
                             {payment.receiptNumber}
                           </td>
                           <td className="text-sm font-semibold">{driverName(driver)}</td>
@@ -329,7 +333,7 @@ export default function DashboardPage() {
 
           {canSeeVehicles && (
             <div className="card-root">
-              <div className="flex items-center justify-between border-b border-stroke/70 px-5 py-4 dark:border-[#2C303B]">
+              <div className="flex items-center justify-between border-b border-stroke/70 px-5 py-4 dark:border-[#353E4D]">
                 <h2 className="text-lg font-extrabold text-black dark:text-white">
                   Véhicules les plus rentables
                 </h2>
@@ -371,11 +375,11 @@ export default function DashboardPage() {
 
         <div className="space-y-6">
           <div className="card-root">
-            <div className="flex items-center justify-between border-b border-stroke/70 px-5 py-4 dark:border-[#2C303B]">
+            <div className="flex items-center justify-between border-b border-stroke/70 px-5 py-4 dark:border-[#353E4D]">
               <h2 className="text-lg font-extrabold text-black dark:text-white">Alertes</h2>
               <Badge tone={alerts.length ? 'danger' : 'success'}>{alerts.length}</Badge>
             </div>
-            <div className="divide-y divide-stroke/60 dark:divide-[#2C303B]">
+            <div className="divide-y divide-stroke/60 dark:divide-[#353E4D]">
               {alerts.length === 0 && (
                 <p className="px-5 py-8 text-center text-sm text-body dark:text-body-dark">
                   Aucune alerte en cours.
@@ -409,7 +413,7 @@ export default function DashboardPage() {
             </div>
             <Link
               to="/app/notifications"
-              className="block border-t border-stroke/70 px-5 py-3 text-center text-xs font-semibold text-primary hover:bg-primary/5 dark:border-[#2C303B]"
+              className="block border-t border-stroke/70 px-5 py-3 text-center text-xs font-semibold text-primary hover:bg-primary/5 dark:border-[#353E4D]"
             >
               Toutes les notifications
             </Link>
@@ -417,7 +421,7 @@ export default function DashboardPage() {
 
           {canSeeDrivers && (
             <div className="card-root">
-              <div className="flex items-center justify-between border-b border-stroke/70 px-5 py-4 dark:border-[#2C303B]">
+              <div className="flex items-center justify-between border-b border-stroke/70 px-5 py-4 dark:border-[#353E4D]">
                 <h2 className="text-lg font-extrabold text-black dark:text-white">Meilleurs payeurs</h2>
                 <Badge tone="primary">Top 5</Badge>
               </div>
@@ -448,7 +452,7 @@ export default function DashboardPage() {
           )}
 
           <div className="card-root">
-            <div className="flex items-center justify-between border-b border-stroke/70 px-5 py-4 dark:border-[#2C303B]">
+            <div className="flex items-center justify-between border-b border-stroke/70 px-5 py-4 dark:border-[#353E4D]">
               <h2 className="text-lg font-extrabold text-black dark:text-white">Échéances récentes</h2>
               {canSeeDebts && (
                 <Link to="/app/dettes" className="text-xs font-semibold text-primary">
@@ -456,7 +460,7 @@ export default function DashboardPage() {
                 </Link>
               )}
             </div>
-            <div className="divide-y divide-stroke/60 dark:divide-[#2C303B]">
+            <div className="divide-y divide-stroke/60 dark:divide-[#353E4D]">
               {todayDue.map((due) => {
                 const driver = db.drivers.find((item) => item.id === due.driverId)
                 return (

@@ -83,7 +83,7 @@ export default function NotificationsPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
         <StatCard label="Alertes actives" value={formatNumber(alerts.length)} icon={FiBell} hint="Toutes catégories" tone="primary" />
         <StatCard label="Non lues" value={formatNumber(unread.length)} icon={FiAlertTriangle} hint="À consulter" tone="warning" />
         <StatCard label="Critiques" value={formatNumber(danger)} icon={FiAlertTriangle} hint="Retards et documents expirés" tone="danger" />
@@ -91,7 +91,7 @@ export default function NotificationsPage() {
       </div>
 
       <div className="card-root">
-        <div className="border-b border-stroke/70 p-4 dark:border-[#2C303B]">
+        <div className="border-b border-stroke/70 p-4 dark:border-[#353E4D]">
           <Tabs
             value={filter}
             onChange={setFilter}
@@ -112,7 +112,7 @@ export default function NotificationsPage() {
             description="Les alertes apparaîtront ici lorsqu’une action sera nécessaire."
           />
         ) : (
-          <div className="divide-y divide-stroke/70 dark:divide-[#2C303B]">
+          <div className="divide-y divide-stroke/70 dark:divide-[#353E4D]">
             {filtered.map((alert) => {
               const Icon = categoryIcons[alert.category]
               const isRead = readIds.has(alert.id)
@@ -123,7 +123,7 @@ export default function NotificationsPage() {
                     toneStyles[alert.tone]
                   } ${isRead ? 'opacity-50' : ''}`}
                 >
-                  <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-white text-current dark:bg-[#242A36]">
+                  <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-white text-current dark:bg-[#232A36]">
                     <Icon className="h-5 w-5" />
                   </span>
                   <div className="min-w-0 flex-1">

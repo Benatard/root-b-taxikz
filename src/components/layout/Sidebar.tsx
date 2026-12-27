@@ -32,13 +32,13 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[268px] flex-col bg-[#121723] transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-[268px] flex-col border-r border-white/[0.06] bg-[#13171F] transition-transform duration-300 lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex h-20 flex-shrink-0 items-center justify-between border-b border-white/5 px-6">
+        <div className="flex h-16 flex-shrink-0 items-center justify-between border-b border-white/[0.06] px-5">
           <NavLink to="/app" className="flex items-center" onClick={onClose}>
-            <img src="/logo-dark.png" alt="Root Taxikz, agence de transport" className="h-12 w-auto" />
+            <img src="/logo-dark.png" alt="Root Taxikz, agence de transport" className="h-10 w-auto" />
           </NavLink>
           <button
             type="button"
@@ -50,13 +50,13 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-5">
           {sections.map((section) => (
             <div key={section.label}>
-              <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/30">
-                {section.label}
+              <p className="mb-1.5 px-3 font-mono text-[11px] lowercase text-white/30">
+                <span className="text-primary/70">//</span> {section.label}
               </p>
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {section.items.map(({ to, label, icon: Icon, end }) => (
                   <NavLink
                     key={to}
@@ -74,13 +74,13 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           ))}
         </nav>
 
-        <div className="flex-shrink-0 border-t border-white/5 p-4">
+        <div className="flex-shrink-0 border-t border-white/[0.06] p-3">
           <NavLink
             to="/app/mon-compte"
             onClick={onClose}
-            className="flex items-center gap-3 bg-white/5 p-3 transition-colors hover:bg-white/10"
+            className="flex items-center gap-3 border border-white/[0.06] bg-white/[0.02] p-2.5 transition-colors hover:border-white/10 hover:bg-white/[0.05]"
           >
-            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-primary text-sm font-bold text-white">
+            <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center bg-primary font-mono text-xs font-semibold text-white">
               {currentUser ? initials(currentUser.name) : '?'}
             </span>
             <div className="min-w-0 flex-1">
@@ -99,8 +99,8 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
             <FiLogOut className="h-3.5 w-3.5" />
             Se déconnecter
           </button>
-          <p className="mt-3 px-1 text-[10px] uppercase tracking-widest text-white/25">
-            {db.company.name} · v1.0
+          <p className="mt-2 px-3 font-mono text-[10px] text-white/25">
+            {db.company.name.toLowerCase()} · v1.0
           </p>
         </div>
       </aside>

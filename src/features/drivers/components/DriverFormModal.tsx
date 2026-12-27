@@ -246,7 +246,7 @@ export default function DriverFormModal({ open, onClose, driver }: DriverFormMod
         </div>
 
         <div>
-          <h3 className="mb-3 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+          <h3 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
             Permis de conduire
           </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

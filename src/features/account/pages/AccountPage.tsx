@@ -61,16 +61,16 @@ export default function AccountPage() {
               </div>
             </div>
             <div className="mt-6 grid grid-cols-2 gap-3">
-              <div className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+              <div className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
                   Modules
                 </p>
                 <p className="mt-1 text-xl font-extrabold text-black dark:text-white">
                   {config.modules.length}
                 </p>
               </div>
-              <div className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+              <div className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
                   Actions autorisées
                 </p>
                 <p className="mt-1 text-xl font-extrabold text-black dark:text-white">
@@ -92,7 +92,7 @@ export default function AccountPage() {
               {config.modules.map((module) => (
                 <span
                   key={module}
-                  className="border border-stroke px-2.5 py-1 text-[11px] font-semibold text-dark dark:border-[#2C303B] dark:text-white"
+                  className="border border-stroke px-2.5 py-1 text-[11px] font-semibold text-dark dark:border-[#353E4D] dark:text-white"
                 >
                   {moduleInfo[module].label}
                 </span>

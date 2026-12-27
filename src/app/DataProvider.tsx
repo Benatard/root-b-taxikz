@@ -33,7 +33,6 @@ import {
   advanceBalance,
   appendMissingDues,
   driverName,
-  DUE_HORIZON_DAYS,
   dueHorizon,
   getDriver,
   getOpenDues,
@@ -493,7 +492,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             '',
             '',
             `${added} échéance(s) sur ${pending.length} affectation(s)`,
-            `Génération automatique jusqu’à J+${DUE_HORIZON_DAYS}`,
+            `Génération automatique jusqu’à la période en cours`,
           ),
         )
       })
@@ -1293,7 +1292,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   if (!isReady) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f6f7fb] px-6 text-center dark:bg-[#121723]">
+      <div className="flex min-h-screen items-center justify-center bg-[#f6f7fb] px-6 text-center dark:bg-[#161B24]">
         <div>
           <span className="mx-auto block h-10 w-10 animate-spin border-2 border-primary border-t-transparent" />
           <p className="mt-4 text-sm font-semibold text-dark dark:text-white">

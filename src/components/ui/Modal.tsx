@@ -130,7 +130,7 @@ export default function Modal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[80] flex items-end justify-center overflow-y-auto bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      className="fixed inset-0 z-[80] flex items-end justify-center overflow-y-auto bg-[#0B0E13]/55 p-0 backdrop-blur-sm sm:items-center sm:p-6"
       onMouseDown={onBackdropMouseDown}
     >
       <div
@@ -140,9 +140,9 @@ export default function Modal({
         aria-labelledby={titleId}
         aria-describedby={subtitle ? subtitleId : undefined}
         tabIndex={-1}
-        className={`reveal flex max-h-[100dvh] w-full flex-col border-0 border-stroke/70 bg-white shadow-card-hover outline-none dark:border-[#2C303B] dark:bg-gray-dark sm:max-h-[calc(100dvh-3rem)] sm:border ${sizes[size]}`}
+        className={`reveal flex max-h-[100dvh] w-full flex-col border-0 border-stroke/70 bg-white shadow-card-hover outline-none dark:border-[#353E4D] dark:bg-gray-dark sm:max-h-[calc(100dvh-3rem)] sm:border ${sizes[size]}`}
       >
-        <div className="flex flex-shrink-0 items-start justify-between gap-4 border-b border-stroke/70 px-4 py-4 dark:border-[#2C303B] sm:px-6 sm:py-5">
+        <div className="flex flex-shrink-0 items-start justify-between gap-4 border-b border-stroke/70 px-4 py-4 dark:border-[#353E4D] sm:px-6 sm:py-5">
           <div className="min-w-0">
             <h2
               id={titleId}
@@ -171,7 +171,7 @@ export default function Modal({
         </div>
 
         {footer && (
-          <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2 border-t border-stroke/70 bg-white px-4 py-3 dark:border-[#2C303B] dark:bg-gray-dark sm:gap-3 sm:px-6 sm:py-4">
+          <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2 border-t border-stroke/70 bg-white px-4 py-3 dark:border-[#353E4D] dark:bg-gray-dark sm:gap-3 sm:px-6 sm:py-4">
             {footer}
           </div>
         )}

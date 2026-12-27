@@ -142,7 +142,7 @@ export default function AssignmentsPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
         <StatCard label="Affectations actives" value={formatNumber(stats.active)} icon={FiCalendar} hint="Contrats en cours" tone="primary" />
         <StatCard label="Chauffeurs actifs" value={formatNumber(stats.drivers)} icon={FiUserCheck} hint="Disponibles ou affectés" tone="success" />
         <StatCard label="Véhicules en service" value={formatNumber(stats.vehicles)} icon={FiTruck} hint="Affectés actuellement" />
@@ -150,7 +150,7 @@ export default function AssignmentsPage() {
       </div>
 
       <div className="card-root">
-        <div className="flex flex-col gap-3 border-b border-stroke/70 p-4 dark:border-[#2C303B] lg:flex-row lg:items-center">
+        <div className="flex flex-col gap-3 border-b border-stroke/70 p-4 dark:border-[#353E4D] lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <FiSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-body" />
             <input
@@ -202,7 +202,7 @@ export default function AssignmentsPage() {
                   const vehicle = getVehicle(db, assignment.vehicleId)
                   return (
                     <tr key={assignment.id}>
-                      <td className="whitespace-nowrap text-xs font-semibold text-primary">{assignment.number}</td>
+                      <td className="whitespace-nowrap font-mono text-xs font-medium text-primary dark:text-primary-light">{assignment.number}</td>
                       <td>
                         <p className="text-xs font-semibold text-dark dark:text-white">{driverName(driver)}</p>
                         <p className="text-[11px] text-body dark:text-body-dark">{driver?.phone ?? '—'}</p>

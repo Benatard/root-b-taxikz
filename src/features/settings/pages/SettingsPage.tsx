@@ -131,7 +131,7 @@ export default function SettingsPage() {
       />
 
       <div className="card-root">
-        <div className="border-b border-stroke/70 p-4 dark:border-[#2C303B]">
+        <div className="border-b border-stroke/70 p-4 dark:border-[#353E4D]">
           <Tabs
             value={tab}
             onChange={setTab}
@@ -256,7 +256,7 @@ export default function SettingsPage() {
         {tab === 'backup' && (
           <div className="space-y-5 p-5">
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="border border-stroke/70 p-5 dark:border-[#2C303B]">
+              <div className="border border-stroke/70 p-5 dark:border-[#353E4D]">
                 <FiDownload className="h-6 w-6 text-primary" />
                 <h3 className="mt-3 text-sm font-bold text-dark dark:text-white">
                   Exporter la base
@@ -271,7 +271,7 @@ export default function SettingsPage() {
                 </button>
               </div>
 
-              <div className="border border-stroke/70 p-5 dark:border-[#2C303B]">
+              <div className="border border-stroke/70 p-5 dark:border-[#353E4D]">
                 <FiUpload className="h-6 w-6 text-success" />
                 <h3 className="mt-3 text-sm font-bold text-dark dark:text-white">
                   Restaurer une sauvegarde
@@ -326,9 +326,9 @@ export default function SettingsPage() {
               ].map(([label, value]) => (
                 <div
                   key={String(label)}
-                  className="border border-stroke/70 p-3 dark:border-[#2C303B]"
+                  className="border border-stroke/70 p-3 dark:border-[#353E4D]"
                 >
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
                     {label}
                   </p>
                   <p className="mt-1 text-sm font-bold text-dark dark:text-white">

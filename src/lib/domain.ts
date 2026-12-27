@@ -21,6 +21,7 @@ import type {
   Vehicle,
   VehicleStatus,
 } from '../types'
+import { formatDate, formatMoney } from './format'
 import { uid } from './ids'
 
 export function pad2(value: number): string {
@@ -341,8 +342,12 @@ export function buildDueSchedule(
   return drafts
 }
 
-/** Nombre de jours d'échéances générées à l'avance pour une affectation active. */
-export const DUE_HORIZON_DAYS = 30
+/**
+ * Nombre de jours d'échéances générées à l'avance. 0 = jusqu'à la période en
+ * cours : on ne crée pas d'échéances futures, qui apparaîtraient comme
+ * « impayées » dans les listes et fausseraient les compteurs.
+ */
+export const DUE_HORIZON_DAYS = 0
 
 export function addDaysKey(day: string, days: number): string {
   const date = new Date(`${localDayKey(day)}T00:00:00`)
@@ -350,11 +355,26 @@ export function addDaysKey(day: string, days: number): string {
   return localDayKey(date)
 }
 
-/** Date limite de génération : aujourd'hui + horizon, sans dépasser la fin du contrat. */
+/** Date limite de génération : aujourd'hui (+ horizon), sans dépasser la fin du contrat. */
 export function dueHorizon(assignment: Assignment, today = localDayKey(new Date())): string {
   const horizon = addDaysKey(today, DUE_HORIZON_DAYS)
   const end = assignment.endDate ? localDayKey(assignment.endDate) : ''
   return end && end < horizon ? end : horizon
+}
+
+/**
+ * Montant applicable à une date : la dernière condition dont la date d'effet est
+ * passée à cette date, sinon le montant actuel de l'affectation. Permet de
+ * programmer un nouveau montant « à partir du » sans l'appliquer trop tôt.
+ */
+export function amountAt(assignment: Assignment, day: string): number {
+  const key = localDayKey(day)
+  let best: { from: string; amount: number } | null = null
+  for (const change of assignment.conditionHistory ?? []) {
+    const from = localDayKey(change.effectiveFrom)
+    if (from <= key && (!best || from >= best.from)) best = { from, amount: change.amount }
+  }
+  return best?.amount ?? assignment.expectedAmount
 }
 
 /**
@@ -381,7 +401,7 @@ export function appendMissingDues(db: Database, assignment: Assignment, until: s
       periodStart: item.periodStart,
       periodEnd: item.periodEnd,
       dueDate: item.dueDate,
-      expectedAmount: item.expectedAmount,
+      expectedAmount: amountAt(assignment, item.periodStart),
       paidAmount: 0,
       status: 'pending',
       note: '',
@@ -433,8 +453,17 @@ export function allocateAmount(
 }
 
 /** Corrige l'ancien libellé de période enregistré avec une flèche mal encodée. */
+/**
+ * Libellé de période lisible : « 2026-12-26 → 2026-12-26 » devient « 26/12/2026 »,
+ * « 2026-12-01 → 2026-12-07 » devient « 01/12/2026 → 07/12/2026 ». Répare aussi
+ * l'ancienne flèche mal encodée (« â†’ »).
+ */
 export function formatPeriodLabel(label: string): string {
-  return label.replace(/â†’/g, '→')
+  const fixed = (label || '').replace(/â†’/g, '→')
+  const range = fixed.match(/^\s*(\d{4}-\d{2}-\d{2})\s*→\s*(\d{4}-\d{2}-\d{2})\s*$/)
+  const day = (iso: string) => iso.split('-').reverse().join('/')
+  if (range) return range[1] === range[2] ? day(range[1]) : `${day(range[1])} → ${day(range[2])}`
+  return fixed.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, '$3/$2/$1')
 }
 
 /** Numéro de reçu commun à un versement réparti sur plusieurs échéances (RT-2026-0012/2 → RT-2026-0012). */
@@ -784,7 +813,7 @@ export function getNotifications(db: Database, scopeDriverId?: ID): Alert[] {
       id: `due-${driverId}`,
       tone: 'danger',
       title: 'Retard de versement',
-      message: `${driverName(driver)} a ${driverDues.length} échéance(s) en retard pour ${total} FC.`,
+      message: `${driverName(driver)} a ${driverDues.length} échéance(s) en retard pour ${formatMoney(total, db.company.currency)}.`,
       date: driverDues.reduce(
         (min, due) => (due.dueDate < min ? due.dueDate : min),
         driverDues[0].dueDate,
@@ -811,7 +840,7 @@ export function getNotifications(db: Database, scopeDriverId?: ID): Alert[] {
       id: `doc-${document.id}`,
       tone: status === 'expired' ? 'danger' : 'warning',
       title: status === 'expired' ? 'Document expiré' : 'Document bientôt expiré',
-      message: `${document.title} (${owner}) — ${document.expiresAt ? `échéance ${document.expiresAt}` : ''}`,
+      message: `${document.title} (${owner})${document.expiresAt ? ` — ${status === 'expired' ? 'expiré depuis le' : 'expire le'} ${formatDate(document.expiresAt)}` : ''}`,
       date: document.expiresAt,
       link: link('/app/documents'),
       category: 'document',

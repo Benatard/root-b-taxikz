@@ -29,10 +29,13 @@ export default function LandingPage() {
   const stats = getDashboardStats(db)
 
   const featuredVehicles = db.vehicles.slice(0, 4)
+  // Les données ne sont chargées qu'après connexion : un visiteur verrait des
+  // « 0 » partout. On montre alors les fonctionnalités au lieu des chiffres.
+  const hasData = db.vehicles.length > 0
 
   return (
-    <div className="min-h-screen bg-white text-dark dark:bg-[#121723] dark:text-white">
-      <header className="sticky top-0 z-40 border-b border-stroke/70 bg-white/90 backdrop-blur-md dark:border-[#2C303B] dark:bg-[#121723]/90">
+    <div className="min-h-screen bg-white text-dark dark:bg-[#161B24] dark:text-white">
+      <header className="sticky top-0 z-40 border-b border-stroke/70 bg-white/90 backdrop-blur-md dark:border-[#353E4D] dark:bg-[#161B24]/90">
         <div className="page-container flex h-[76px] items-center justify-between gap-4">
           <Link to="/" className="flex items-center">
             <img src="/logo-light.png" alt="Root Taxikz, agence de transport" className="h-12 w-auto dark:hidden" />
@@ -40,9 +43,11 @@ export default function LandingPage() {
           </Link>
 
           <nav className="hidden items-center gap-7 text-sm font-semibold text-body dark:text-body-dark md:flex">
-            <a href="#parc" className="transition-colors hover:text-primary">
-              Notre parc
-            </a>
+            {hasData && (
+              <a href="#parc" className="transition-colors hover:text-primary">
+                Notre parc
+              </a>
+            )}
             <a href="#services" className="transition-colors hover:text-primary">
               Services
             </a>
@@ -63,7 +68,7 @@ export default function LandingPage() {
             >
               {theme === 'dark' ? <FiSun className="h-4 w-4" /> : <FiMoon className="h-4 w-4" />}
             </button>
-            <Link to={currentUser ? '/app' : '/connexion'} className="btn-primary-root px-4 py-2">
+            <Link to={currentUser ? '/app' : '/connexion'} className="btn-primary-root h-10 py-0">
               <FiLock className="h-4 w-4" />
               <span className="hidden sm:inline">
                 {currentUser ? 'Mon espace' : 'Espace de gestion'}
@@ -75,15 +80,15 @@ export default function LandingPage() {
       </header>
 
       <main>
-        <section className="relative overflow-hidden bg-[#121723]">
+        <section className="relative overflow-hidden bg-[#13171F]">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(74,108,247,0.35),transparent_45%),radial-gradient(circle_at_85%_70%,rgba(74,108,247,0.18),transparent_40%)]" />
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.08)_1px,transparent_0)] bg-[size:26px_26px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" />
 
           <div className="page-container relative grid grid-cols-1 gap-12 py-16 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:py-24">
             <div>
-              <span className="inline-flex items-center gap-2 border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-white">
-                <span className="h-1.5 w-1.5 rounded-full bg-success" />
-                Transport & taxis · Gestion centralisée
+              <span className="inline-flex items-center gap-2 font-mono text-xs text-primary-light">
+                <span className="h-1.5 w-1.5 rounded-full bg-success shadow-[0_0_8px_rgba(18,183,106,0.8)]" />
+                transport & taxis · gestion centralisée · kolwezi
               </span>
               <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-[56px]">
                 Votre agence de transport,{' '}
@@ -97,10 +102,10 @@ export default function LandingPage() {
 
               <div className="mt-8 flex flex-wrap gap-3">
                 <a
-                  href="#parc"
+                  href={hasData ? '#parc' : '#services'}
                   className="inline-flex items-center gap-2 bg-primary px-5 py-3 text-sm font-semibold text-white shadow-btn transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-dark"
                 >
-                  Découvrir notre parc
+                  {hasData ? 'Découvrir notre parc' : 'Découvrir nos services'}
                   <FiArrowRight className="h-4 w-4" />
                 </a>
                 <Link
@@ -112,6 +117,7 @@ export default function LandingPage() {
                 </Link>
               </div>
 
+              {hasData && (
               <div className="mt-10 grid max-w-lg grid-cols-2 gap-3 sm:grid-cols-4">
                 {[
                   { label: 'Véhicules', value: stats.vehiclesTotal },
@@ -129,25 +135,51 @@ export default function LandingPage() {
                   </div>
                 ))}
               </div>
+              )}
             </div>
 
             <div className="relative mx-auto w-full max-w-md lg:max-w-none">
               <div className="absolute -right-6 -top-6 h-24 w-24 border border-primary/30 bg-primary/10" />
               <div className="absolute -bottom-6 -left-6 h-20 w-20 border border-white/10 bg-white/5" />
 
-              <div className="relative border border-white/12 bg-[#1A1F29] p-5 shadow-2xl">
+              <div className="relative border border-primary/40 bg-[#1B2029] p-5 shadow-glow">
                 <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-white/40">
+                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-white/40">
                       État du parc
                     </p>
-                    <p className="mt-1 text-sm font-bold text-white">Aperçu en temps réel</p>
+                    <p className="mt-1 text-sm font-bold text-white">
+                      {hasData ? 'Aperçu en temps réel' : 'Tout votre parc, en un coup d’œil'}
+                    </p>
                   </div>
-                  <span className="badge-root bg-success/15 text-success">
-                    <span className="h-1.5 w-1.5 rounded-full bg-success" />
-                    À jour
-                  </span>
+                  {hasData && (
+                    <span className="badge-root bg-success/15 text-success">
+                      <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                      À jour
+                    </span>
+                  )}
                 </div>
+
+                {!hasData && (
+                  <ul className="mt-4 space-y-2">
+                    {[
+                      { title: 'Versements du jour', text: 'On coche, on valide la journée, les reçus sont prêts.' },
+                      { title: 'Dettes calculées', text: 'Chaque retard est suivi par chauffeur, sans calcul à la main.' },
+                      { title: 'Caisse clôturée', text: 'Fond de caisse, entrées, sorties et écart chaque soir.' },
+                      { title: 'Alertes', text: 'Documents qui expirent, pannes, entretiens à prévoir.' },
+                    ].map((item) => (
+                      <li key={item.title} className="flex items-start gap-3 border border-white/10 bg-white/[0.03] px-3 py-2.5">
+                        <span className="mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center bg-primary/15 text-primary-light">
+                          <FiCheckCircle className="h-3.5 w-3.5" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-white">{item.title}</span>
+                          <span className="block text-[11px] leading-relaxed text-white/50">{item.text}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
                 <div className="mt-4 space-y-2">
                   {featuredVehicles.map((vehicle) => (
@@ -171,9 +203,12 @@ export default function LandingPage() {
                   ))}
                 </div>
 
+                {hasData && (
                 <div className="mt-4 grid grid-cols-2 gap-2">
                   <div className="border border-warning/25 bg-warning/10 p-3">
-                    <p className="text-lg font-extrabold text-warning">{stats.totalDebt}</p>
+                    <p className="text-lg font-extrabold text-warning">
+                      {new Intl.NumberFormat('fr-FR').format(stats.totalDebt)}
+                    </p>
                     <p className="text-[10px] font-semibold uppercase tracking-widest text-warning/80">
                       Dettes (FC)
                     </p>
@@ -188,14 +223,19 @@ export default function LandingPage() {
                   </div>
                 </div>
 
-                <p className="mt-4 text-center text-[10px] text-white/30">
-                  Données de démonstration · {db.company.name}
-                </p>
+                )}
+
+                {hasData && (
+                  <p className="mt-4 text-center text-[10px] text-white/30">
+                    Données de l’agence · {db.company.name}
+                  </p>
+                )}
               </div>
             </div>
           </div>
         </section>
 
+        {hasData && (
         <section id="parc" className="page-container py-16 sm:py-20">
           <div className="mx-auto max-w-2xl text-center">
             <span className="eyebrow-root">Notre parc</span>
@@ -221,17 +261,18 @@ export default function LandingPage() {
                 <p className="mt-1 text-xs text-body dark:text-body-dark">
                   {vehicle.type} · {vehicle.seats} places · {vehicle.year}
                 </p>
-                <p className="mt-3 text-[10px] font-bold uppercase tracking-widest text-primary">
+                <p className="mt-3 font-mono text-[10px] font-semibold uppercase tracking-wider text-primary">
                   {vehicleStatusLabels[vehicle.status]}
                 </p>
               </div>
             ))}
           </div>
         </section>
+        )}
 
         <section
           id="services"
-          className="border-y border-stroke/70 bg-[#f6f7fb] dark:border-[#2C303B] dark:bg-[#171C26]"
+          className="border-y border-stroke/70 bg-[#f6f7fb] dark:border-[#353E4D] dark:bg-[#171C26]"
         >
           <div className="page-container py-16 sm:py-20">
             <div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
@@ -326,7 +367,7 @@ export default function LandingPage() {
                     <p className="mt-2 text-xs leading-relaxed text-body dark:text-body-dark">
                       {config.description}
                     </p>
-                    <p className="mt-3 text-[10px] font-bold uppercase tracking-widest text-primary">
+                    <p className="mt-3 font-mono text-[10px] font-semibold uppercase tracking-wider text-primary">
                       {config.modules.length} modules accessibles
                     </p>
                   </div>
@@ -336,7 +377,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="contact" className="bg-[#121723]">
+        <section id="contact" className="bg-[#13171F]">
           <div className="page-container py-16 sm:py-20">
             <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
               <div>
@@ -359,7 +400,7 @@ export default function LandingPage() {
                   >
                     <FiPhone className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary-light" />
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-white/40">
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-white/40">
                         Téléphone
                       </p>
                       <p className="mt-1 text-sm font-semibold text-white">{db.company.phone}</p>
@@ -371,7 +412,7 @@ export default function LandingPage() {
                   >
                     <FiMail className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary-light" />
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-white/40">
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-white/40">
                         Email
                       </p>
                       <p className="mt-1 break-all text-sm font-semibold text-white">
@@ -382,7 +423,7 @@ export default function LandingPage() {
                   <div className="flex items-start gap-3 border border-white/10 bg-white/5 p-4 sm:col-span-2">
                     <FiMapPin className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary-light" />
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-white/40">
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-white/40">
                         Adresse
                       </p>
                       <p className="mt-1 text-sm font-semibold text-white">{db.company.address}</p>
@@ -415,7 +456,7 @@ export default function LandingPage() {
                 </ul>
                 <Link
                   to={currentUser ? '/app' : '/connexion'}
-                  className="mt-6 inline-flex w-full items-center justify-center gap-2 bg-white px-5 py-3 text-sm font-semibold text-[#121723] transition-colors hover:bg-primary hover:text-white"
+                  className="mt-6 inline-flex w-full items-center justify-center gap-2 bg-white px-5 py-3 text-sm font-semibold text-[#0B0E13] transition-colors hover:bg-primary hover:text-white"
                 >
                   {currentUser ? 'Ouvrir mon espace' : 'Se connecter à mon espace'}
                   <FiArrowRight className="h-4 w-4" />

@@ -25,12 +25,12 @@ import {
 type Tone = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'
 
 const tones: Record<Tone, string> = {
-  primary: 'bg-primary/10 text-primary',
-  success: 'bg-success/10 text-success',
-  warning: 'bg-warning/10 text-warning',
-  danger: 'bg-danger/10 text-danger',
-  info: 'bg-info/10 text-info',
-  neutral: 'bg-black/5 text-body dark:bg-white/10 dark:text-body-dark',
+  primary: 'border-primary/25 bg-primary/[0.08] text-primary dark:text-primary-light',
+  success: 'border-success/25 bg-success/[0.08] text-success',
+  warning: 'border-warning/25 bg-warning/[0.08] text-warning',
+  danger: 'border-danger/25 bg-danger/[0.08] text-danger',
+  info: 'border-info/25 bg-info/[0.08] text-info',
+  neutral: 'border-stroke bg-gray2 text-body dark:border-[#353E4D] dark:bg-white/[0.04] dark:text-body-dark',
 }
 
 export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: Tone }) {

@@ -15,7 +15,7 @@ export default function AppLayout() {
   }, [location.pathname])
 
   return (
-    <div className="min-h-screen bg-[#f6f7fb] dark:bg-[#121723]">
+    <div className="bg-grid min-h-screen bg-[#F5F6F8] bg-fixed dark:bg-[#161B24]">
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="lg:pl-[268px]">
         <Topbar onMenu={() => setSidebarOpen(true)} />
@@ -30,8 +30,9 @@ export default function AppLayout() {
             </div>
           )}
           {isSyncing && !syncError && (
-            <div className="mb-4 border border-primary/20 bg-primary/5 px-4 py-2 text-xs font-semibold text-primary">
-              Synchronisation avec Forge Console...
+            <div className="mb-4 flex items-center gap-2 border border-primary/25 bg-primary/[0.06] px-4 py-2 font-mono text-xs text-primary dark:text-primary-light">
+              <span className="h-1.5 w-1.5 animate-pulse bg-current" />
+              synchronisation avec forge console…
             </div>
           )}
           <Outlet />

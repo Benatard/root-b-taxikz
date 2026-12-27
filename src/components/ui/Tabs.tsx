@@ -12,7 +12,7 @@ interface TabsProps {
 
 export default function Tabs({ items, value, onChange }: TabsProps) {
   return (
-    <div className="scrollbar-none flex gap-1 overflow-x-auto border-b border-stroke dark:border-[#2C303B]">
+    <div className="scrollbar-none flex gap-1 overflow-x-auto border-b border-stroke dark:border-[#353E4D]">
       {items.map((item) => {
         const active = item.key === value
         return (

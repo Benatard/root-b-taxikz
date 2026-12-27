@@ -139,7 +139,7 @@ export default function ReportsPage() {
         }
       />
 
-      <div className="mb-6 flex flex-col gap-3 border border-stroke/70 bg-white p-4 dark:border-[#2C303B] dark:bg-gray-dark sm:flex-row sm:items-end">
+      <div className="mb-6 flex flex-col gap-3 border border-stroke/70 bg-white p-4 dark:border-[#353E4D] dark:bg-gray-dark sm:flex-row sm:items-end">
         <div className="flex-1">
           <label className="label-root">Du</label>
           <input type="date" className="input-root" value={fromDate} onChange={(event) => setFromDate(event.target.value)} />
@@ -153,7 +153,7 @@ export default function ReportsPage() {
         )}
       </div>
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
         <StatCard label="Recettes" value={formatMoney(revenue, currency)} icon={FiTrendingUp} hint={`${formatNumber(payments.length)} versement(s)`} tone="success" />
         <StatCard label="Dépenses" value={formatMoney(spending, currency)} icon={FiTrendingDown} hint={`${formatNumber(expenses.length)} écriture(s)`} tone="danger" />
         <StatCard label="Résultat net" value={formatMoney(net, currency)} icon={FiDollarSign} hint="Recettes moins dépenses" tone={net >= 0 ? 'primary' : 'warning'} />
@@ -161,7 +161,7 @@ export default function ReportsPage() {
       </div>
 
       <div className="card-root">
-        <div className="border-b border-stroke/70 p-4 dark:border-[#2C303B]">
+        <div className="border-b border-stroke/70 p-4 dark:border-[#353E4D]">
           <Tabs
             value={tab}
             onChange={setTab}
@@ -176,11 +176,11 @@ export default function ReportsPage() {
         {tab === 'summary' && (
           <div className="grid grid-cols-1 gap-6 p-5 lg:grid-cols-2">
             <div>
-              <h3 className="mb-4 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+              <h3 className="mb-4 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
                 Dépenses par catégorie
               </h3>
               {byCategory.length === 0 ? (
-                <p className="border border-stroke/70 p-6 text-sm text-body dark:border-[#2C303B] dark:text-body-dark">
+                <p className="border border-stroke/70 p-6 text-sm text-body dark:border-[#353E4D] dark:text-body-dark">
                   Aucune dépense sur la période.
                 </p>
               ) : (
@@ -191,7 +191,7 @@ export default function ReportsPage() {
                         <span className="font-semibold text-dark dark:text-white">{expenseCategoryLabels[item.category]}</span>
                         <span className="text-body dark:text-body-dark">{formatMoney(item.amount, currency)}</span>
                       </div>
-                      <div className="h-2 w-full bg-gray2 dark:bg-[#242A36]">
+                      <div className="h-2 w-full bg-gray2 dark:bg-[#232A36]">
                         <div
                           className="h-2 bg-primary"
                           style={{ width: `${maxCategory ? Math.max(3, Math.round((item.amount / maxCategory) * 100)) : 0}%` }}
@@ -204,7 +204,7 @@ export default function ReportsPage() {
             </div>
 
             <div>
-              <h3 className="mb-4 text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+              <h3 className="mb-4 font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
                 Lecture rapide
               </h3>
               <dl className="space-y-3 text-sm">
@@ -216,7 +216,7 @@ export default function ReportsPage() {
                   ['Véhicules mouvementés', formatNumber(byVehicle.length)],
                   ['Marge nette', `${revenue ? Math.round((net / revenue) * 100) : 0}%`],
                 ].map(([label, value]) => (
-                  <div key={label} className="flex items-center justify-between gap-4 border-b border-stroke/50 pb-2 dark:border-[#2C303B]/60">
+                  <div key={label} className="flex items-center justify-between gap-4 border-b border-stroke/50 pb-2 dark:border-[#353E4D]/60">
                     <dt className="text-body dark:text-body-dark">{label}</dt>
                     <dd className="text-right font-bold text-dark dark:text-white">{value}</dd>
                   </div>
@@ -307,21 +307,21 @@ export default function ReportsPage() {
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="card-root p-5">
           <FiUsers className="h-5 w-5 text-primary" />
-          <p className="mt-3 text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">Chauffeurs actifs</p>
+          <p className="mt-3 font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">Chauffeurs actifs</p>
           <p className="mt-1 text-lg font-extrabold text-dark dark:text-white">
             {formatNumber(db.drivers.filter((driver) => driver.status === 'active').length)}
           </p>
         </div>
         <div className="card-root p-5">
           <FiTruck className="h-5 w-5 text-primary" />
-          <p className="mt-3 text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">Véhicules en service</p>
+          <p className="mt-3 font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">Véhicules en service</p>
           <p className="mt-1 text-lg font-extrabold text-dark dark:text-white">
             {formatNumber(db.vehicles.filter((vehicle) => vehicle.status === 'in_service').length)}
           </p>
         </div>
         <div className="card-root p-5">
           <FiBarChart2 className="h-5 w-5 text-primary" />
-          <p className="mt-3 text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">Affectations actives</p>
+          <p className="mt-3 font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">Affectations actives</p>
           <p className="mt-1 text-lg font-extrabold text-dark dark:text-white">
             {formatNumber(db.assignments.filter((assignment) => assignment.status === 'active').length)}
           </p>

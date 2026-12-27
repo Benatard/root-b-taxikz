@@ -27,6 +27,7 @@ import {
   getDriverPaymentRate,
   getDriverPayments,
   getVehicle,
+  localDayKey,
   localMonthKey,
   resolveDueStatus,
   vehicleLabel,
@@ -78,7 +79,11 @@ export default function DriverSpacePage() {
 
   const currency = db.company.currency
   const canReport = currentUser ? can(currentUser.role, 'breakdown.report') : false
-  const openDues = dues.filter((due) => dueRemaining(due) > 0)
+  // Seules les échéances arrivées (aujourd'hui compris) comptent : d'anciennes
+  // échéances générées à l'avance ne doivent pas apparaître comme impayées.
+  const todayKey = localDayKey(new Date())
+  const pastDues = dues.filter((due) => localDayKey(due.dueDate) <= todayKey)
+  const openDues = pastDues.filter((due) => dueRemaining(due) > 0)
 
   return (
     <div className="reveal">
@@ -96,7 +101,7 @@ export default function DriverSpacePage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
         <StatCard label="Ma dette" value={formatMoney(stats.debt, currency)} icon={FiDollarSign} hint="Échéances échues" tone={stats.debt > 0 ? 'danger' : 'success'} />
         <StatCard label="Taux de paiement" value={`${stats.rate}%`} icon={FiTrendingUp} hint="Depuis le début" tone="primary" />
         <StatCard label="Versé ce mois" value={formatMoney(stats.monthPaid, currency)} icon={FiCalendar} hint="Mois en cours" tone="success" />
@@ -107,7 +112,7 @@ export default function DriverSpacePage() {
 
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="card-root p-5 lg:col-span-2">
-          <h2 className="text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+          <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
             Mon véhicule et mes conditions
           </h2>
           {assignment && vehicle ? (
@@ -125,7 +130,7 @@ export default function DriverSpacePage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">Contrat</p>
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">Contrat</p>
                   <p className="text-sm font-bold text-dark dark:text-white">{assignment.number}</p>
                 </div>
               </div>
@@ -137,8 +142,8 @@ export default function DriverSpacePage() {
                   ['Heure limite', assignment.dueTime],
                   ['Véhicule', vehicle.plate],
                 ].map(([label, value]) => (
-                  <div key={label} className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">{label}</p>
+                  <div key={label} className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">{label}</p>
                     <p className="mt-1 text-xs font-bold text-dark dark:text-white">{value}</p>
                   </div>
                 ))}
@@ -153,7 +158,7 @@ export default function DriverSpacePage() {
                   ['Panne', assignment.breakdownTerms || '—'],
                   ['Absence', assignment.absenceTerms || '—'],
                 ].map(([label, value]) => (
-                  <div key={label} className="border-b border-stroke/50 pb-2 dark:border-[#2C303B]/60">
+                  <div key={label} className="border-b border-stroke/50 pb-2 dark:border-[#353E4D]/60">
                     <dt className="font-semibold text-body dark:text-body-dark">{label}</dt>
                     <dd className="mt-0.5 text-dark dark:text-white">{value}</dd>
                   </div>
@@ -161,14 +166,14 @@ export default function DriverSpacePage() {
               </dl>
             </div>
           ) : (
-            <p className="mt-4 border border-stroke/70 p-4 text-sm text-body dark:border-[#2C303B] dark:text-body-dark">
+            <p className="mt-4 border border-stroke/70 p-4 text-sm text-body dark:border-[#353E4D] dark:text-body-dark">
               Aucune affectation active pour le moment.
             </p>
           )}
         </div>
 
         <div className="card-root p-5">
-          <h2 className="text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+          <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
             Ma fiche
           </h2>
           <p className="mt-4 text-lg font-extrabold text-dark dark:text-white">{driverName(driver)}</p>
@@ -187,8 +192,8 @@ export default function DriverSpacePage() {
               Permis expire le {driver.licenseExpiresAt ? formatDate(driver.licenseExpiresAt) : '—'}
             </div>
           </dl>
-          <div className="mt-5 border-t border-stroke/70 pt-4 dark:border-[#2C303B]">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+          <div className="mt-5 border-t border-stroke/70 pt-4 dark:border-[#353E4D]">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Échéances impayées
             </p>
             <p className="mt-1 text-xl font-extrabold text-danger">{openDues.length}</p>
@@ -198,8 +203,8 @@ export default function DriverSpacePage() {
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <div className="card-root">
-          <div className="flex items-center justify-between border-b border-stroke/70 p-4 dark:border-[#2C303B]">
-            <h2 className="text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+          <div className="flex items-center justify-between border-b border-stroke/70 p-4 dark:border-[#353E4D]">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Mes échéances
             </h2>
             <span className="text-xs text-body dark:text-body-dark">{formatNumber(openDues.length)} impayée(s)</span>
@@ -209,29 +214,31 @@ export default function DriverSpacePage() {
               <thead>
                 <tr>
                   <th>Période</th>
-                  <th>Échéance</th>
                   <th className="text-right">Attendu</th>
                   <th className="text-right">Reste</th>
                   <th>Statut</th>
                 </tr>
               </thead>
               <tbody>
-                {dues.slice(0, 10).map((due) => (
+                {pastDues.slice(0, 10).map((due) => (
                   <tr key={due.id}>
                     <td className="whitespace-nowrap text-xs">
-                      {formatDate(due.periodStart)} → {formatDate(due.periodEnd)}
+                      {localDayKey(due.periodStart) === localDayKey(due.periodEnd)
+                        ? formatDate(due.periodEnd)
+                        : `${formatDate(due.periodStart)} → ${formatDate(due.periodEnd)}`}
                     </td>
-                    <td className="whitespace-nowrap text-xs">{formatDate(due.dueDate)}</td>
                     <td className="text-right text-xs">{formatMoney(due.expectedAmount, currency)}</td>
-                    <td className="text-right text-xs font-semibold text-danger">{formatMoney(dueRemaining(due), currency)}</td>
+                    <td className={`text-right text-xs font-semibold ${dueRemaining(due) > 0 ? 'text-danger' : 'text-success'}`}>
+                      {formatMoney(dueRemaining(due), currency)}
+                    </td>
                     <td>
                       <DueBadge status={resolveDueStatus(due)} />
                     </td>
                   </tr>
                 ))}
-                {dues.length === 0 && (
+                {pastDues.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="text-center text-sm text-body dark:text-body-dark">
+                    <td colSpan={4} className="text-center text-sm text-body dark:text-body-dark">
                       Aucune échéance.
                     </td>
                   </tr>
@@ -242,8 +249,8 @@ export default function DriverSpacePage() {
         </div>
 
         <div className="card-root">
-          <div className="flex items-center justify-between border-b border-stroke/70 p-4 dark:border-[#2C303B]">
-            <h2 className="text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+          <div className="flex items-center justify-between border-b border-stroke/70 p-4 dark:border-[#353E4D]">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Mes versements
             </h2>
             <span className="text-xs text-body dark:text-body-dark">{formatNumber(payments.length)} reçu(s)</span>
@@ -261,7 +268,7 @@ export default function DriverSpacePage() {
               <tbody>
                 {payments.slice(0, 10).map((payment) => (
                   <tr key={payment.id}>
-                    <td className="text-xs font-semibold text-primary">{payment.receiptNumber}</td>
+                    <td className="whitespace-nowrap font-mono text-xs font-medium text-primary dark:text-primary-light">{payment.receiptNumber}</td>
                     <td className="whitespace-nowrap text-xs">{formatDate(payment.date)}</td>
                     <td className="text-right text-xs font-bold">{formatMoney(payment.amount, currency)}</td>
                     <td>
@@ -293,8 +300,8 @@ export default function DriverSpacePage() {
 
       {advances.length > 0 && (
         <div className="card-root mt-6">
-          <div className="border-b border-stroke/70 p-4 dark:border-[#2C303B]">
-            <h2 className="text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+          <div className="border-b border-stroke/70 p-4 dark:border-[#353E4D]">
+            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
               Mes avances
             </h2>
           </div>

@@ -123,6 +123,9 @@ Le script SQL crée un compte initial :
 
 Ce compte doit être modifié après la première connexion. Le mot de passe initial
 est public et ne doit pas rester en service.
+Ces identifiants ne sont pas affichés sur la page de connexion : la page
+indique seulement "Pas encore de compte ? Demandez vos identifiants à
+l'administrateur de l'agence.".
 
 2.3 Session et "Rester connecté"
 - Case cochée : le jeton est conservé dans le stockage local du navigateur.
@@ -697,7 +700,7 @@ Effets :
 - statut actif ;
 - historique des conditions initialisé ;
 - véhicule passé en service ;
-- échéances générées automatiquement jusqu'à aujourd'hui + 30 jours (sans
+- échéances générées automatiquement jusqu'à la période en cours (sans
   dépasser la date de fin) ;
 - audit "Création affectation".
 
@@ -709,13 +712,16 @@ Durées :
 - Mensuel : mois calendaire ;
 - Personnalisé : nombre de jours choisi.
 La date d'échéance correspond à la fin de la période.
-Le montant attendu est le montant de l'affectation.
+Le montant attendu est celui applicable au début de la période (historique des
+conditions), sinon le montant de l'affectation.
 La dernière période peut dépasser la date de fin du contrat.
 La génération est limitée à 2 000 échéances.
 
 Génération automatique :
-- les échéances sont créées 30 jours à l'avance, jamais au-delà de la date de
-  fin du contrat ;
+- les échéances sont créées au fur et à mesure, jusqu'à la période en cours :
+  aucune échéance future n'est créée à l'avance, pour que les dettes et les
+  listes d'échéances ne montrent que ce qui est réellement dû ; jamais au-delà
+  de la date de fin du contrat ;
 - à chaque ouverture de l'application par un Propriétaire ou un Gestionnaire,
   puis toutes les heures tant que la page reste ouverte, les affectations
   actives reçoivent les échéances manquantes ;
@@ -735,7 +741,8 @@ Les modifications possibles :
   À l'enregistrement, toutes les échéances qui commencent à partir de cette
   date et n'ont encore reçu aucun versement prennent le nouveau montant ; les
   échéances déjà payées ou partiellement payées gardent leur montant. Les
-  échéances créées ensuite utilisent aussi le nouveau montant. Message :
+  échéances créées ensuite utilisent le nouveau montant à partir de cette date
+  (une date future est donc respectée : l'ancien montant reste appliqué jusque-là). Message :
   "Affectation mise à jour : nouveau montant appliqué à {n} échéance(s) à
   partir du {date}." ;
 - l'historique des conditions retient la date d'application du nouveau montant ;
@@ -744,7 +751,7 @@ Les modifications possibles :
 8.6 Générer les échéances manuellement
 Action de secours, disponible sur un contrat actif : la génération est
 normalement automatique.
-La cible est la date de fin si elle est proche, sinon aujourd'hui + 30 jours.
+La cible est la période en cours (ou la date de fin si elle est déjà passée).
 Seules les échéances manquantes après la dernière échéance existante sont créées.
 Messages : "{n} échéance(s) générée(s) jusqu'au {date}." ou "Les échéances sont
 déjà à jour jusqu'au {date}.".

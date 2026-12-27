@@ -185,7 +185,21 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
         if (!target) throw new Error('Affectation introuvable.')
         const previousVehicleId = target.vehicleId
         Object.assign(target, base)
-        if (condition) target.conditionHistory.push(condition)
+        if (condition) {
+          // Sans entrée initiale, l'ancien montant serait perdu pour les jours
+          // précédant la date d'effet : on la garde avant d'ajouter la nouvelle.
+          const start = localDayKey(target.startDate)
+          if (amountChanged && !target.conditionHistory.some((c) => localDayKey(c.effectiveFrom) <= start)) {
+            target.conditionHistory.unshift({
+              id: uid('cond'),
+              effectiveFrom: start,
+              amount: assignment.expectedAmount,
+              frequency: assignment.frequency,
+              note: 'Conditions initiales.',
+            })
+          }
+          target.conditionHistory.push(condition)
+        }
         if (amountChanged) {
           // Les échéances à partir de la date choisie qui n'ont encore rien reçu
           // prennent le nouveau montant ; celles déjà (partiellement) payées restent.

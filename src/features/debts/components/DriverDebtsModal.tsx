@@ -71,21 +71,21 @@ export default function DriverDebtsModal({ open, onClose, driverId, onCollect }:
     >
       <div className="space-y-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">Dette</p>
+          <div className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">Dette</p>
             <p className="mt-1 text-sm font-bold text-danger">{formatMoney(debt, currency)}</p>
           </div>
-          <div className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">Véhicule</p>
+          <div className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">Véhicule</p>
             <p className="mt-1 text-sm font-bold text-dark dark:text-white">{vehicle ? vehicleLabel(vehicle) : '—'}</p>
           </div>
-          <div className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">Échéances impayées</p>
+          <div className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">Échéances impayées</p>
             <p className="mt-1 text-sm font-bold text-dark dark:text-white">{dues.length}</p>
           </div>
         </div>
 
-        <div className="overflow-x-auto border border-stroke/70 dark:border-[#2C303B]">
+        <div className="overflow-x-auto border border-stroke/70 dark:border-[#353E4D]">
           <table className="table-root">
             <thead>
               <tr>

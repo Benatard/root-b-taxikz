@@ -189,7 +189,7 @@ export default function GpsPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Véhicules suivis"
           value={formatNumber(stats.tracked)}
@@ -233,7 +233,7 @@ export default function GpsPage() {
 
         {tab === 'live' ? (
           <div className="grid grid-cols-1 gap-6 p-4 xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
-            <div className="overflow-hidden border border-stroke/70 dark:border-[#2C303B]">
+            <div className="overflow-hidden border border-stroke/70 dark:border-[#353E4D]">
               {markers.length === 0 ? (
                 <EmptyState
                   icon={FiMapPin}
@@ -245,14 +245,14 @@ export default function GpsPage() {
               )}
             </div>
 
-            <div className="border border-stroke/70 dark:border-[#2C303B]">
-              <div className="flex items-center justify-between border-b border-stroke/70 p-4 dark:border-[#2C303B]">
-                <h2 className="text-[11px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+            <div className="border border-stroke/70 dark:border-[#353E4D]">
+              <div className="flex items-center justify-between border-b border-stroke/70 p-4 dark:border-[#353E4D]">
+                <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
                   Dernières positions
                 </h2>
                 <Badge tone="success">{stats.online} en ligne</Badge>
               </div>
-              <div className="max-h-[460px] divide-y divide-stroke/70 overflow-y-auto dark:divide-[#2C303B]">
+              <div className="max-h-[460px] divide-y divide-stroke/70 overflow-y-auto dark:divide-[#353E4D]">
                 {rows.length === 0 ? (
                   <EmptyState icon={FiTruck} title="Aucun véhicule dans le parc" />
                 ) : (
@@ -300,9 +300,9 @@ export default function GpsPage() {
           </div>
         ) : (
           <div className="p-4">
-            <div className="mb-6 grid grid-cols-1 gap-3 border border-stroke/70 p-4 dark:border-[#2C303B] sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mb-6 grid grid-cols-1 gap-3 border border-stroke/70 p-4 dark:border-[#353E4D] sm:grid-cols-2 xl:grid-cols-4">
               <div>
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+                <label className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
                   Véhicule
                 </label>
                 <select
@@ -319,7 +319,7 @@ export default function GpsPage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+                <label className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
                   Du
                 </label>
                 <input
@@ -330,7 +330,7 @@ export default function GpsPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+                <label className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
                   Au
                 </label>
                 <input
@@ -358,7 +358,7 @@ export default function GpsPage() {
               </div>
             </div>
 
-            <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
               <StatCard
                 label="Distance parcourue"
                 value={formatDistance(reportSummary.distanceMeters)}

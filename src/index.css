@@ -10,17 +10,22 @@
   body {
     @apply font-sans antialiased transition-colors duration-300;
     margin: 0;
-    background-color: #f6f7fb;
-    color: #121723;
+    background-color: #F5F6F8;
+    color: #0B0E13;
+  }
+
+  /* Contrôles natifs (cases, listes, calendrier) dessinés en sombre. */
+  .dark {
+    color-scheme: dark;
   }
 
   .dark body {
-    background-color: #121723;
+    background-color: #161B24;
     color: #ffffff;
   }
 
   ::selection {
-    background-color: rgba(74, 108, 247, 0.2);
+    background-color: rgba(74, 108, 247, 0.25);
   }
 
   * {
@@ -46,6 +51,11 @@
     background-color: #334155;
   }
 
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: #4a6cf7;
+  }
+
   input[type='date']::-webkit-calendar-picker-indicator,
   input[type='time']::-webkit-calendar-picker-indicator {
     cursor: pointer;
@@ -63,53 +73,80 @@
     @apply mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-8;
   }
 
+  /* Fond « console » : grille très discrète, comme forgeconsole.app. */
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgba(11, 14, 19, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(11, 14, 19, 0.035) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .dark .bg-grid {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  }
+
+  /* Boutons : même hauteur que les champs (bordure de 1 px partout), angles
+     droits, pas de saut au survol ; le bouton principal gagne un halo. */
   .btn-primary-root {
-    @apply inline-flex items-center justify-center gap-2.5 bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-btn transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-dark hover:shadow-card-hover disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 border border-primary bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:border-primary-light hover:bg-primary-dark hover:shadow-btn focus-visible:outline-none focus-visible:shadow-btn disabled:pointer-events-none disabled:opacity-50;
   }
 
   .btn-black-root {
-    @apply inline-flex items-center justify-center gap-2.5 bg-black px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#232B3B] disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 border border-black bg-black px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#202631] disabled:pointer-events-none disabled:opacity-50 dark:border-white dark:bg-white dark:text-black dark:hover:bg-white/90;
   }
 
   .btn-outline-root {
-    @apply inline-flex items-center justify-center gap-2.5 border border-primary px-5 py-2.5 text-sm font-semibold text-primary transition-colors duration-300 hover:bg-primary hover:text-white disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 border border-primary/60 px-4 py-2.5 text-sm font-semibold text-primary transition-colors duration-200 hover:border-primary hover:bg-primary/10 disabled:pointer-events-none disabled:opacity-50 dark:text-primary-light;
   }
 
   .btn-ghost-root {
-    @apply inline-flex items-center justify-center gap-2.5 border border-stroke bg-white px-5 py-2.5 text-sm font-semibold text-dark transition-all duration-300 hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-50 dark:border-[#2C303B] dark:bg-[#242A36] dark:text-white;
+    @apply inline-flex items-center justify-center gap-2 border border-stroke bg-white px-4 py-2.5 text-sm font-semibold text-dark transition-colors duration-200 hover:border-primary/50 hover:text-primary disabled:pointer-events-none disabled:opacity-50 dark:border-[#353E4D] dark:bg-[#2A3140] dark:text-white dark:hover:border-primary/60 dark:hover:text-primary-light;
   }
 
   .btn-danger-root {
-    @apply inline-flex items-center justify-center gap-2.5 bg-danger px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-red-600 disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 border border-danger bg-danger px-4 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-red-600 hover:shadow-[0_0_0_1px_rgba(240,68,56,0.4),0_0_18px_rgba(240,68,56,0.25)] disabled:pointer-events-none disabled:opacity-50;
   }
 
   .btn-icon {
-    @apply inline-flex h-9 w-9 items-center justify-center border border-stroke bg-white text-body transition-all duration-300 hover:border-primary hover:text-primary dark:border-[#2C303B] dark:bg-[#242A36] dark:text-body-dark;
+    @apply inline-flex h-10 w-10 flex-shrink-0 items-center justify-center border border-stroke bg-white text-body transition-colors duration-200 hover:border-primary/50 hover:text-primary dark:border-[#353E4D] dark:bg-[#2A3140] dark:text-body-dark dark:hover:text-primary-light;
+  }
+
+  /* Dans les tableaux, les boutons icônes restent compacts. */
+  .table-root .btn-icon {
+    @apply h-8 w-8;
   }
 
   .label-root {
-    @apply mb-1.5 block text-sm font-medium text-dark dark:text-body-dark;
+    @apply mb-1.5 block text-[13px] font-medium text-dark dark:text-body-dark;
   }
 
   .card-root {
-    @apply border border-stroke/80 bg-white shadow-card transition-shadow duration-300 dark:border-[#2C303B] dark:bg-gray-dark;
+    @apply border border-stroke bg-white shadow-card transition-colors duration-200 dark:border-[#353E4D] dark:bg-gray-dark;
   }
 
   .input-root {
-    @apply w-full border border-stroke bg-gray2 px-4 py-2.5 text-sm text-dark outline-none transition-all duration-300 placeholder:text-body/70 focus:border-primary focus:ring-4 focus:ring-primary/15 dark:border-[#2C303B] dark:bg-[#242A36] dark:text-white dark:placeholder:text-body-dark/60;
+    @apply w-full border border-stroke bg-white px-3.5 py-2.5 text-sm text-dark outline-none transition-all duration-200 placeholder:text-body/60 hover:border-[#CDD3DC] focus:border-primary focus:ring-[3px] focus:ring-primary/15 disabled:cursor-not-allowed disabled:bg-gray2 disabled:text-body dark:border-[#353E4D] dark:bg-[#2C3443] dark:text-white dark:placeholder:text-body-dark/50 dark:hover:border-[#46505F] dark:focus:border-primary dark:disabled:bg-white/[0.02];
   }
 
   select.input-root {
-    @apply cursor-pointer appearance-none bg-[length:16px] bg-[right_0.9rem_center] bg-no-repeat pr-10;
+    @apply cursor-pointer appearance-none bg-[length:16px] bg-[right_0.75rem_center] bg-no-repeat pr-9;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23788293' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m19 9-7 7-7-7'/%3E%3C/svg%3E");
   }
 
   .badge-root {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap border px-2 py-0.5 font-mono text-[10.5px] font-medium uppercase tracking-wide;
   }
 
+  /* Sur-titre façon console : « // finances ». */
   .eyebrow-root {
-    @apply inline-flex items-center gap-2 bg-primary/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-primary;
+    @apply inline-flex items-center gap-1 font-mono text-xs font-medium lowercase text-primary dark:text-primary-light;
+  }
+
+  .eyebrow-root::before {
+    content: '//';
+    @apply opacity-60;
   }
 
   .table-root {
@@ -117,31 +154,60 @@
   }
 
   .table-root thead th {
-    @apply border-b border-stroke bg-gray2/80 px-4 py-3 text-[11px] font-bold uppercase tracking-widest text-body dark:border-[#2C303B] dark:bg-[#242A36] dark:text-body-dark;
+    @apply whitespace-nowrap border-b border-stroke bg-gray2 px-4 py-2.5 font-mono text-[10.5px] font-medium uppercase tracking-wider text-body dark:border-[#353E4D] dark:bg-[#202631] dark:text-body-dark;
   }
 
   .table-root tbody td {
-    @apply border-b border-stroke/70 px-4 py-3 align-middle text-dark dark:border-[#2C303B]/70 dark:text-white;
+    @apply border-b border-stroke/70 px-4 py-3 align-middle text-dark dark:border-[#353E4D]/80 dark:text-white;
+  }
+
+  .table-root tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  /* Montants, dates courtes : jamais coupés sur deux lignes (« 20 000 / FC »). */
+  .table-root tbody td.text-right,
+  .table-root tbody td.nowrap {
+    @apply whitespace-nowrap tabular-nums;
   }
 
   .table-root tbody tr {
-    @apply transition-colors hover:bg-primary/[0.03] dark:hover:bg-white/[0.03];
+    @apply transition-colors hover:bg-primary/[0.025] dark:hover:bg-white/[0.02];
   }
 
   .nav-link {
-    @apply flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-body-dark transition-all duration-300;
+    @apply relative flex items-center gap-3 px-3 py-2 text-[13.5px] font-medium text-body-dark transition-colors duration-200;
   }
 
   .nav-link:hover {
-    @apply bg-white/5 text-white;
+    @apply bg-white/[0.04] text-white;
   }
 
+  /* Lien actif : fond léger + filet lumineux à gauche, au lieu d'un bloc plein. */
   .nav-link.active {
-    @apply bg-primary text-white shadow-btn;
+    @apply bg-primary/[0.12] text-white;
+  }
+
+  .nav-link.active::before {
+    content: '';
+    @apply absolute inset-y-1.5 left-0 w-[2px] bg-primary shadow-[0_0_12px_rgba(74,108,247,0.9)];
+  }
+
+  .nav-link.active svg {
+    @apply text-primary-light;
   }
 
   .stat-value {
-    @apply text-2xl font-extrabold tracking-tight text-black dark:text-white;
+    @apply text-2xl font-bold tabular-nums tracking-tight text-black dark:text-white;
+  }
+
+  /* Rangée de chiffres : cellules jointes séparées par des filets. */
+  .stat-grid {
+    @apply grid gap-px border border-stroke bg-stroke dark:border-[#353E4D] dark:bg-[#353E4D];
+  }
+
+  .stat-grid > .card-root {
+    @apply border-0 shadow-none;
   }
 
   .scrollbar-none {
@@ -154,7 +220,9 @@
 }
 
 .reveal {
-  animation: reveal-up 0.45s ease both;
+  /* backwards : la transformation n'est pas conservée après l'animation, sinon
+     elle ferait des éléments « fixed » de la page des enfants positionnés. */
+  animation: reveal-up 0.45s ease backwards;
 }
 
 @keyframes reveal-up {

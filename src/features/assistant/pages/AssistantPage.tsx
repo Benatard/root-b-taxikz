@@ -81,7 +81,7 @@ function SourceCard({ source }: { source: AssistantSource }) {
   const canOpen = source.path?.startsWith('/app')
 
   return (
-    <div className="border border-stroke bg-white p-3 dark:border-[#2C303B] dark:bg-[#242A36]">
+    <div className="border border-stroke bg-white p-3 dark:border-[#353E4D] dark:bg-[#232A36]">
       <p className="text-[10px] font-bold uppercase tracking-wide text-body dark:text-body-dark">
         Guide · section {source.section}
       </p>
@@ -236,7 +236,7 @@ export default function AssistantPage() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
         <div className="card-root flex min-h-[560px] flex-col">
-          <div className="flex items-start gap-3 border-b border-stroke/70 px-4 py-4 dark:border-[#2C303B] sm:px-5">
+          <div className="flex items-start gap-3 border-b border-stroke/70 px-4 py-4 dark:border-[#353E4D] sm:px-5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-primary/10 text-primary">
               <FiCpu className={thinking ? 'h-5 w-5 animate-pulse' : 'h-5 w-5'} />
             </span>
@@ -295,7 +295,7 @@ export default function AssistantPage() {
                     <div
                       className={
                         isAssistant
-                          ? 'border border-stroke bg-gray2/70 px-4 py-3 text-sm text-black dark:border-[#2C303B] dark:bg-[#242A36] dark:text-white'
+                          ? 'border border-stroke bg-gray2/70 px-4 py-3 text-sm text-black dark:border-[#353E4D] dark:bg-[#232A36] dark:text-white'
                           : 'bg-primary px-4 py-3 text-sm text-white'
                       }
                     >
@@ -331,7 +331,7 @@ export default function AssistantPage() {
                             key={suggestion}
                             type="button"
                             onClick={() => handleAsk(suggestion)}
-                            className="border border-stroke bg-white px-3 py-2 text-left text-[11px] font-medium text-body transition-colors hover:border-primary hover:text-primary dark:border-[#2C303B] dark:bg-transparent dark:text-body-dark dark:hover:text-white"
+                            className="border border-stroke bg-white px-3 py-2 text-left text-[11px] font-medium text-body transition-colors hover:border-primary hover:text-primary dark:border-[#353E4D] dark:bg-transparent dark:text-body-dark dark:hover:text-white"
                           >
                             {suggestion}
                           </button>
@@ -349,7 +349,7 @@ export default function AssistantPage() {
                   <FiCpu className="h-4 w-4 animate-pulse" />
                 </span>
                 <div className="min-w-0 max-w-[94%]">
-                  <div className="border border-stroke bg-gray2/70 px-4 py-3 text-sm text-black dark:border-[#2C303B] dark:bg-[#242A36] dark:text-white">
+                  <div className="border border-stroke bg-gray2/70 px-4 py-3 text-sm text-black dark:border-[#353E4D] dark:bg-[#232A36] dark:text-white">
                     <ThinkingDots />
                   </div>
                 </div>
@@ -359,7 +359,7 @@ export default function AssistantPage() {
 
           <form
             onSubmit={handleSubmit}
-            className="border-t border-stroke/70 px-4 py-4 dark:border-[#2C303B] sm:px-5"
+            className="border-t border-stroke/70 px-4 py-4 dark:border-[#353E4D] sm:px-5"
           >
             <div className="flex items-end gap-3">
               <textarea
@@ -401,13 +401,13 @@ export default function AssistantPage() {
               recherche la procédure la plus proche de votre question.
             </p>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <div className="bg-gray2 p-3 dark:bg-[#242A36]">
+              <div className="bg-gray2 p-3 dark:bg-[#232A36]">
                 <p className="text-lg font-bold text-black dark:text-white">{guideInfo.sections}</p>
                 <p className="text-[10px] uppercase tracking-wide text-body dark:text-body-dark">
                   Sections
                 </p>
               </div>
-              <div className="bg-gray2 p-3 dark:bg-[#242A36]">
+              <div className="bg-gray2 p-3 dark:bg-[#232A36]">
                 <p className="text-lg font-bold text-black dark:text-white">{guideInfo.blocks}</p>
                 <p className="text-[10px] uppercase tracking-wide text-body dark:text-body-dark">
                   Passages

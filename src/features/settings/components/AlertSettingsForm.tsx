@@ -83,7 +83,7 @@ export default function AlertSettingsForm() {
 
   return (
     <form onSubmit={onSave} className="space-y-5 p-5">
-      <div className="border border-stroke/70 p-5 dark:border-[#2C303B]">
+      <div className="border border-stroke/70 p-5 dark:border-[#353E4D]">
         <div className="flex items-start gap-3">
           <FiSend className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
@@ -95,7 +95,7 @@ export default function AlertSettingsForm() {
         </div>
 
         <div className="mt-4 space-y-4">
-          <label className="flex items-start gap-3 border border-stroke/70 p-4 dark:border-[#2C303B]">
+          <label className="flex items-start gap-3 border border-stroke/70 p-4 dark:border-[#353E4D]">
             <input
               type="checkbox"
               checked={form.telegramAlertsEnabled}
@@ -134,7 +134,7 @@ export default function AlertSettingsForm() {
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 border border-stroke/70 p-4 dark:border-[#2C303B] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border border-stroke/70 p-4 dark:border-[#353E4D] sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-2 text-xs leading-relaxed">
               {transport === 'none' && (
                 <>
@@ -176,7 +176,7 @@ export default function AlertSettingsForm() {
         </div>
       </div>
 
-      <div className="border border-stroke/70 p-5 dark:border-[#2C303B]">
+      <div className="border border-stroke/70 p-5 dark:border-[#353E4D]">
         <div className="flex items-start gap-3">
           <FiMessageCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-success" />
           <div className="min-w-0 flex-1">

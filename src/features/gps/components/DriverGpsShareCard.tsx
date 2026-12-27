@@ -130,8 +130,8 @@ export default function DriverGpsShareCard({ vehicleId, driverId }: DriverGpsSha
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
-        <div className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+        <div className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
             Dernière remontée
           </p>
           <p className="mt-1 flex items-center gap-1.5 font-bold text-dark dark:text-white">
@@ -139,8 +139,8 @@ export default function DriverGpsShareCard({ vehicleId, driverId }: DriverGpsSha
             {lastSent ? formatDateTime(lastSent) : latest ? formatDateTime(latest.recordedAt) : '—'}
           </p>
         </div>
-        <div className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+        <div className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
             Position actuelle
           </p>
           <p className="mt-1 font-bold text-dark dark:text-white">
@@ -149,8 +149,8 @@ export default function DriverGpsShareCard({ vehicleId, driverId }: DriverGpsSha
               : '—'}
           </p>
         </div>
-        <div className="border border-stroke/70 p-3 dark:border-[#2C303B]">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-body dark:text-body-dark">
+        <div className="border border-stroke/70 p-3 dark:border-[#353E4D]">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">
             Précision
           </p>
           <p className="mt-1 font-bold text-dark dark:text-white">

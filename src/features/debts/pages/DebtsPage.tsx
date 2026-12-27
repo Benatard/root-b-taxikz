@@ -140,7 +140,7 @@ export default function DebtsPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
         <StatCard label="Dette totale" value={formatMoney(stats.totalDebt, currency)} icon={FiDollarSign} hint="Échéances échues impayées" tone="danger" />
         <StatCard label="Échéances en retard" value={formatNumber(stats.overdueCount)} icon={FiAlertTriangle} hint="Toutes affectations" tone="warning" />
         <StatCard label="Paiements partiels" value={formatNumber(stats.partialCount)} icon={FiClock} hint="À compléter" tone="neutral" />
@@ -148,7 +148,7 @@ export default function DebtsPage() {
       </div>
 
       <div className="card-root">
-        <div className="flex flex-col gap-3 border-b border-stroke/70 p-4 dark:border-[#2C303B] lg:flex-row lg:items-center">
+        <div className="flex flex-col gap-3 border-b border-stroke/70 p-4 dark:border-[#353E4D] lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <FiSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-body" />
             <input

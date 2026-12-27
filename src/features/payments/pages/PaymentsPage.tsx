@@ -15,6 +15,8 @@ import { useData } from '../../../app/DataProvider'
 import { useToast } from '../../../app/ToastProvider'
 import EmptyState from '../../../components/ui/EmptyState'
 import PageHeader from '../../../components/ui/PageHeader'
+import ShowMore from '../../../components/ui/ShowMore'
+import { usePaged } from '../../../hooks/usePaged'
 import StatCard from '../../../components/ui/StatCard'
 import { MethodBadge } from '../../../components/ui/StatusBadge'
 import { downloadCsv } from '../../../lib/csv'
@@ -95,6 +97,7 @@ export default function PaymentsPage() {
       .sort((a, b) => b.date.localeCompare(a.date))
   }, [db, search, methodFilter, fromDate, toDate])
 
+  const paged = usePaged(filtered, [search, methodFilter, fromDate, toDate].join('|'))
   const filteredTotal = filtered.reduce((total, payment) => total + payment.amount, 0)
 
   const exportCsv = () => {
@@ -143,7 +146,7 @@ export default function PaymentsPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid mb-6 grid-cols-2 xl:grid-cols-4">
         <StatCard label="Encaissé aujourd'hui" value={formatMoney(stats.todayAmount, currency)} icon={FiDollarSign} hint={`${formatNumber(stats.todayCount)} versement(s)`} tone="success" />
         <StatCard label="Recettes du mois" value={formatMoney(stats.monthAmount, currency)} icon={FiTrendingUp} hint="Mois en cours" tone="primary" />
         <StatCard label="Cumul encaissé" value={formatMoney(stats.totalAmount, currency)} icon={FiCreditCard} hint="Tous les versements" />
@@ -170,7 +173,7 @@ export default function PaymentsPage() {
       )}
 
       <div className="card-root">
-        <div className="grid grid-cols-1 gap-3 border-b border-stroke/70 p-4 dark:border-[#2C303B] lg:grid-cols-[1fr_180px_170px_170px] lg:items-center">
+        <div className="grid grid-cols-1 gap-3 border-b border-stroke/70 p-4 dark:border-[#353E4D] lg:grid-cols-[1fr_180px_170px_170px] lg:items-center">
           <div className="relative">
             <FiSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-body" />
             <input
@@ -191,9 +194,9 @@ export default function PaymentsPage() {
           <input type="date" className="input-root" value={toDate} onChange={(event) => setToDate(event.target.value)} aria-label="Au" />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stroke/70 bg-gray2/50 px-4 py-2.5 text-xs text-body dark:border-[#2C303B] dark:bg-[#242A36] dark:text-body-dark">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stroke/70 bg-gray2/50 px-4 py-2.5 text-xs text-body dark:border-[#353E4D] dark:bg-[#232A36] dark:text-body-dark">
           <span>
-            {formatNumber(filtered.length)} versement(s) affiché(s)
+            {formatNumber(filtered.length)} versement(s) trouvé(s)
           </span>
           <span>
             Total filtré : <strong className="text-dark dark:text-white">{formatMoney(filteredTotal, currency)}</strong>
@@ -229,12 +232,12 @@ export default function PaymentsPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((payment) => {
+                {paged.visible.map((payment) => {
                   const driver = getDriver(db, payment.driverId)
                   const vehicle = getVehicle(db, payment.vehicleId)
                   return (
                     <tr key={payment.id}>
-                      <td className="whitespace-nowrap text-xs font-semibold text-primary">{payment.receiptNumber}</td>
+                      <td className="whitespace-nowrap font-mono text-xs font-medium text-primary dark:text-primary-light">{payment.receiptNumber}</td>
                       <td className="whitespace-nowrap text-xs">{formatDate(payment.date)}</td>
                       <td>
                         <p className="text-xs font-semibold text-dark dark:text-white">{driverName(driver)}</p>
@@ -267,6 +270,7 @@ export default function PaymentsPage() {
             </table>
           </div>
         )}
+        <ShowMore shown={paged.visible.length} total={paged.total} onMore={paged.showMore} onAll={paged.showAll} />
       </div>
 
       {canRecord && (
