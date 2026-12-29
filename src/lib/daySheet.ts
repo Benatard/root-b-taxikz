@@ -11,6 +11,7 @@ import {
   getVehicle,
   localDayKey,
   receiptBase,
+  isDriverDay,
 } from './domain'
 import { nextReceiptNumber, uid } from './ids'
 
@@ -230,6 +231,8 @@ export interface SheetRow {
   /** Versements déjà enregistrés ce jour. */
   saved: Payment[]
   savedTotal: number
+  /** Jour du chauffeur : rien n'est attendu, la recette lui appartient. */
+  driverDay: boolean
 }
 
 /** Lignes de la feuille du jour : partagé entre la version web et l'application mobile. */
@@ -257,8 +260,9 @@ export function buildDaySheetRows(db: Database, day: string, showAll = false): S
         const due = db.dues.find((item) => item.id === payment.dueId)
         if (due && localDayKey(due.dueDate) < day) arrears += payment.amount
       }
+      const driverDay = assignment.status === 'active' && isDriverDay(assignment, day) && !hasDueToday
       const include =
-        hasDueToday || saved.length > 0 || (showAll && assignment.status === 'active')
+        hasDueToday || driverDay || saved.length > 0 || (showAll && assignment.status === 'active')
       return include
         ? {
             assignment,
@@ -268,6 +272,7 @@ export function buildDaySheetRows(db: Database, day: string, showAll = false): S
             arrears,
             saved,
             savedTotal,
+            driverDay,
           }
         : null
     })

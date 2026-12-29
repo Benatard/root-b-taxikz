@@ -145,6 +145,11 @@ export interface Assignment {
   notes: string
   status: AssignmentStatus
   conditionHistory: ConditionChange[]
+  /**
+   * Jour du chauffeur : 1 jour sur N (compté depuis le début du contrat) lui
+   * appartient, sans échéance ce jour-là. 0 = aucun. Affectations journalières.
+   */
+  driverDayEvery: number
   createdAt: string
 }
 

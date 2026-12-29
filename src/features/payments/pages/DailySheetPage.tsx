@@ -104,7 +104,11 @@ export default function DailySheetPage() {
   const setAll = (checked: boolean) => {
     setEdits((current) => {
       const next = { ...current }
-      for (const row of rows) next[row.assignment.id] = { ...next[row.assignment.id], checked }
+      for (const row of rows) {
+        // Jour chauffeur : rien n'est dû, on ne le coche pas en masse.
+        if (checked && row.driverDay && !row.saved.length) continue
+        next[row.assignment.id] = { ...next[row.assignment.id], checked }
+      }
       return next
     })
   }
@@ -215,6 +219,10 @@ export default function DailySheetPage() {
             >
               <FiPrinter className="h-3.5 w-3.5" />
             </button>
+          </span>
+        ) : row.driverDay ? (
+          <span className="font-semibold text-primary" title="La recette de ce jour appartient au chauffeur">
+            Jour chauffeur
           </span>
         ) : row.expected > 0 ? (
           <span className="text-danger">Non versé</span>

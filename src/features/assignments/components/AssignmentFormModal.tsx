@@ -5,7 +5,7 @@ import { useData } from '../../../app/DataProvider'
 import { useToast } from '../../../app/ToastProvider'
 import Modal from '../../../components/ui/Modal'
 import { addDaysISO, formatDate, toDateInput, todayISO } from '../../../lib/format'
-import { appendMissingDues, driverName, dueHorizon, getDriver, getVehicle, localDayKey, vehicleLabel } from '../../../lib/domain'
+import { DEFAULT_DRIVER_DAY_EVERY, appendMissingDues, applyDriverDayRule, driverName, nextDriverDay, dueHorizon, getDriver, getVehicle, localDayKey, vehicleLabel } from '../../../lib/domain'
 import { nextAssignmentNumber, uid } from '../../../lib/ids'
 import type { Assignment, ConditionChange, PaymentFrequency } from '../../../types'
 
@@ -25,6 +25,8 @@ interface FormState {
   amountFrom: string
   frequency: PaymentFrequency
   customPeriodDays: string
+  /** Jour chauffeur : 1 jour sur N (journalier uniquement, vide = aucun). */
+  driverDayEvery: string
   dueTime: string
   workingDays: string
   restDays: string
@@ -42,6 +44,7 @@ const emptyForm: FormState = {
   amountFrom: todayISO(),
   frequency: 'daily',
   customPeriodDays: '7',
+  driverDayEvery: String(DEFAULT_DRIVER_DAY_EVERY),
   dueTime: '18:00',
   workingDays: 'Lundi au samedi',
   restDays: 'Dimanche',
@@ -67,6 +70,7 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
         amountFrom: todayISO(),
         frequency: assignment.frequency,
         customPeriodDays: String(assignment.customPeriodDays),
+        driverDayEvery: assignment.driverDayEvery >= 2 ? String(assignment.driverDayEvery) : '',
         dueTime: assignment.dueTime,
         workingDays: assignment.workingDays,
         restDays: assignment.restDays,
@@ -88,6 +92,14 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
     // Initialisation à l'ouverture uniquement.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, assignment])
+
+  const driverDayN = Math.floor(Number(form.driverDayEvery))
+  const driverDayHint =
+    driverDayN >= 2
+      ? `Compté depuis le début du contrat : ${driverDayN - 1} jour(s) pour l’agence, le ${driverDayN}e pour le chauffeur (pas d’échéance). Prochain : ${formatDate(
+          nextDriverDay({ ...(assignment ?? ({} as Assignment)), startDate: form.startDate, endDate: form.endDate, frequency: 'daily', driverDayEvery: driverDayN } as Assignment),
+        ) || '—'}.`
+      : 'Vide : pas de jour réservé au chauffeur.'
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((current) => ({ ...current, [key]: value }))
@@ -151,6 +163,10 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
       expectedAmount: amount,
       frequency: form.frequency,
       customPeriodDays: Number(form.customPeriodDays) || 7,
+      driverDayEvery:
+        form.frequency === 'daily' && Math.floor(Number(form.driverDayEvery)) >= 2
+          ? Math.floor(Number(form.driverDayEvery))
+          : 0,
       dueTime: form.dueTime,
       workingDays: form.workingDays.trim(),
       restDays: form.restDays.trim(),
@@ -180,6 +196,7 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
         : null
 
       let updatedDues = 0
+      let driverDays = { waived: 0, restored: 0 }
       updateDb((draft) => {
         const target = draft.assignments.find((item) => item.id === assignment.id)
         if (!target) throw new Error('Affectation introuvable.')
@@ -223,7 +240,20 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
         }
         const vehicle = draft.vehicles.find((item) => item.id === base.vehicleId)
         if (vehicle && vehicle.status !== 'sold') vehicle.status = 'in_service'
+        // Jour chauffeur : annule les échéances impayées de ses jours, rétablit
+        // celles qui ne le sont plus (si la règle a changé).
+        driverDays = applyDriverDayRule(draft, target)
       })
+      if (driverDays.waived || driverDays.restored) {
+        recordAudit(
+          'Jour chauffeur',
+          'Affectation',
+          assignment.id,
+          '',
+          base.driverDayEvery ? `1 jour sur ${base.driverDayEvery}` : 'Aucun',
+          `${driverDays.waived} échéance(s) annulée(s), ${driverDays.restored} rétablie(s)`,
+        )
+      }
       recordAudit(
         'Modification affectation',
         'Affectation',
@@ -239,7 +269,9 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
       notify(
         amountChanged
           ? `Affectation mise à jour : nouveau montant appliqué à ${updatedDues} échéance(s) à partir du ${formatDate(amountFrom)}.`
-          : 'L’affectation a été mise à jour.',
+          : driverDays.waived || driverDays.restored
+            ? `Affectation mise à jour : ${driverDays.waived} jour(s) chauffeur annulé(s), ${driverDays.restored} échéance(s) rétablie(s).`
+            : 'L’affectation a été mise à jour.',
       )
     } else {
       const newAssignment: Assignment = {
@@ -369,6 +401,22 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
               <option value="custom">Personnalisé</option>
             </select>
           </div>
+          {form.frequency === 'daily' && (
+            <div>
+              <label className="label-root">Jour chauffeur (1 jour sur N)</label>
+              <input
+                type="number"
+                min={2}
+                className="input-root"
+                placeholder="Aucun"
+                value={form.driverDayEvery}
+                onChange={(event) => set('driverDayEvery', event.target.value)}
+              />
+              <p className="mt-1 text-[11px] text-body dark:text-body-dark">
+                {driverDayHint}
+              </p>
+            </div>
+          )}
           {form.frequency === 'custom' && (
             <div>
               <label className="label-root">Période personnalisée (jours)</label>

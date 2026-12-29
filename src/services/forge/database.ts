@@ -411,6 +411,10 @@ function toVehicleRow(vehicle: Vehicle): Row {
   }
 }
 
+// La colonne assignments.driver_day_every vient d'une migration : tant qu'elle
+// n'existe pas dans Forge, on ne l'envoie pas (sinon Forge refuserait l'écriture).
+let assignmentsHaveDriverDay = true
+
 function fromAssignmentRow(row: Row): Assignment {
   return {
     id: asText(row.id),
@@ -436,6 +440,8 @@ function fromAssignmentRow(row: Row): Assignment {
       frequency: asFrequency(change.frequency),
       note: asText(change.note),
     })),
+    // Colonne absente (migration non faite) : règle désactivée.
+    driverDayEvery: row.driver_day_every === undefined || row.driver_day_every === null ? 0 : asNumber(row.driver_day_every),
     createdAt: asText(row.created_at),
   }
 }
@@ -458,6 +464,7 @@ function toAssignmentRow(assignment: Assignment): Row {
     notes: assignment.notes,
     status: assignment.status,
     condition_history: assignment.conditionHistory,
+    ...(assignmentsHaveDriverDay ? { driver_day_every: assignment.driverDayEvery ?? 0 } : {}),
     created_at: assignment.createdAt,
   }
 }
@@ -943,6 +950,9 @@ export async function loadRemoteDatabase(): Promise<Database> {
   rememberRows('drivers', driverRows)
   rememberRows('vehicles', vehicleRows)
   rememberRows('assignments', assignmentRows)
+  // Base vide : on suppose le schéma à jour. Sinon, la colonne doit être présente.
+  assignmentsHaveDriverDay =
+    assignmentRows.length === 0 || assignmentRows.some((row) => 'driver_day_every' in row)
   rememberRows('dues', dueRows)
   rememberRows('payments', paymentRows)
   rememberRows('expenses', expenseRows)

@@ -145,6 +145,8 @@ create table if not exists assignments (
   frequency text not null default 'daily'
     check (frequency in ('daily', 'weekly', 'monthly', 'custom')),
   custom_period_days integer not null default 0,
+  -- Jour chauffeur : 1 jour sur N reserve au chauffeur (journalier ; 0 = aucun).
+  driver_day_every integer not null default 5,
   due_time text not null default '',
   working_days text not null default '',
   rest_days text not null default '',
@@ -455,6 +457,8 @@ alter table vehicles alter column photo drop not null;
 alter table vehicles alter column status drop not null;
 alter table vehicles alter column notes drop not null;
 alter table vehicles alter column created_at drop not null;
+-- Jour chauffeur (1 jour sur N, journalier). Les affectations existantes passent a 5.
+alter table assignments add column if not exists driver_day_every integer not null default 5;
 alter table assignments alter column start_date drop not null;
 alter table assignments alter column end_date drop not null;
 alter table assignments alter column expected_amount drop not null;

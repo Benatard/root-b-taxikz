@@ -362,6 +362,75 @@ export function dueHorizon(assignment: Assignment, today = localDayKey(new Date(
   return end && end < horizon ? end : horizon
 }
 
+/** Nombre de jours de `from` à `to` (dates locales, `to` après `from` = positif). */
+function daysBetween(from: string, to: string): number {
+  const a = new Date(`${localDayKey(from)}T00:00:00`)
+  const b = new Date(`${localDayKey(to)}T00:00:00`)
+  return Math.round((b.getTime() - a.getTime()) / 86_400_000)
+}
+
+/** Libellé de note posé sur une échéance annulée par la règle du jour chauffeur. */
+export const DRIVER_DAY_NOTE = 'Jour chauffeur'
+
+/** Valeur par défaut de « 1 jour sur N » pour une nouvelle affectation. */
+export const DEFAULT_DRIVER_DAY_EVERY = 5
+
+/** La règle du jour chauffeur s'applique-t-elle à cette affectation ? */
+export function hasDriverDays(assignment: Assignment): boolean {
+  return assignment.frequency === 'daily' && (assignment.driverDayEvery ?? 0) >= 2
+}
+
+/**
+ * Le jour `day` appartient-il au chauffeur ? Cycle compté depuis le début du
+ * contrat : avec N = 5, les jours 5, 10, 15… (le début étant le jour 1).
+ */
+export function isDriverDay(assignment: Assignment, day: string): boolean {
+  if (!hasDriverDays(assignment)) return false
+  if (assignment.endDate && localDayKey(day) > localDayKey(assignment.endDate)) return false
+  const index = daysBetween(assignment.startDate, day)
+  if (index < 0) return false
+  return (index + 1) % assignment.driverDayEvery === 0
+}
+
+/** Prochain jour chauffeur à partir de `from` (inclus), ou '' si la règle ne s'applique pas. */
+export function nextDriverDay(assignment: Assignment, from = localDayKey(new Date())): string {
+  if (!hasDriverDays(assignment)) return ''
+  const start = localDayKey(assignment.startDate)
+  let day = localDayKey(from) < start ? start : localDayKey(from)
+  for (let i = 0; i < assignment.driverDayEvery; i += 1) {
+    if (isDriverDay(assignment, day)) return day
+    day = addDaysKey(day, 1)
+  }
+  return ''
+}
+
+/**
+ * Met les échéances d'une affectation en accord avec la règle du jour chauffeur :
+ * - une échéance impayée qui tombe un jour chauffeur est annulée (note « Jour chauffeur ») ;
+ * - une échéance annulée par cette règle qui n'est plus un jour chauffeur (N changé
+ *   ou règle retirée) est rétablie.
+ * Les échéances qui ont reçu un versement ne sont jamais touchées.
+ */
+export function applyDriverDayRule(db: Database, assignment: Assignment): { waived: number; restored: number } {
+  let waived = 0
+  let restored = 0
+  for (const due of db.dues) {
+    if (due.assignmentId !== assignment.id || due.paidAmount > 0) continue
+    const driverDay = isDriverDay(assignment, due.periodStart)
+    const byRule = due.status === 'waived' && due.note.startsWith(DRIVER_DAY_NOTE)
+    if (driverDay && due.status !== 'waived') {
+      due.status = 'waived'
+      due.note = `${DRIVER_DAY_NOTE} (1 jour sur ${assignment.driverDayEvery})`
+      waived += 1
+    } else if (!driverDay && byRule) {
+      due.status = 'pending'
+      due.note = ''
+      restored += 1
+    }
+  }
+  return { waived, restored }
+}
+
 /**
  * Montant applicable à une date : la dernière condition dont la date d'effet est
  * passée à cette date, sinon le montant actuel de l'affectation. Permet de
@@ -392,6 +461,8 @@ export function appendMissingDues(db: Database, assignment: Assignment, until: s
   const added: Due[] = []
   for (const item of buildDueSchedule(assignment, assignment.startDate, until)) {
     if (lastEnd && item.periodStart <= lastEnd) continue
+    // Le jour du chauffeur n'a pas d'échéance : la recette lui revient.
+    if (isDriverDay(assignment, item.periodStart)) continue
     if (existingDates.has(item.dueDate)) continue
     const due: Due = {
       id: uid('due'),

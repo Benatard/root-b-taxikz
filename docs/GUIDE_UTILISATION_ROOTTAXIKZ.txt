@@ -730,6 +730,23 @@ Génération automatique :
 - chaque passage qui crée des échéances est tracé dans l'audit
   "Génération automatique échéances".
 
+Jour chauffeur (affectations journalières) :
+- champ "Jour chauffeur (1 jour sur N)", 5 par défaut ; vide = aucun jour réservé ;
+- le cycle est compté depuis le début du contrat : avec 5, les jours 1 à 4 sont
+  pour l'agence, le 5e appartient au chauffeur (jours 5, 10, 15...) ;
+- ce jour-là le chauffeur travaille et garde la recette : aucune échéance n'est
+  créée, donc aucune dette ;
+- la feuille "Versements du jour" affiche le chauffeur avec la mention
+  "Jour chauffeur" ; il n'est pas compté dans "N'ont pas versé" ni coché par
+  "Tout cocher" (il peut quand même verser sur ses retards) ;
+- les échéances impayées déjà créées sur un jour chauffeur (anciennes données)
+  passent en Annulé avec la note "Jour chauffeur (1 jour sur N)" ; une échéance
+  déjà payée, même partiellement, n'est jamais touchée ;
+- si la règle change (N modifié ou retiré), les échéances annulées par cette
+  règle qui ne tombent plus un jour chauffeur redeviennent dues ;
+- ces corrections sont faites à l'enregistrement de l'affectation et à chaque
+  génération automatique, tracées dans l'audit "Jour chauffeur".
+
 8.5 Modifier une affectation
 Les modifications possibles :
 - changer le chauffeur, le véhicule, les dates, le montant, la fréquence,

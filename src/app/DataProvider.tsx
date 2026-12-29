@@ -33,6 +33,7 @@ import type { ActionKey } from '../lib/permissions'
 import {
   advanceBalance,
   appendMissingDues,
+  applyDriverDayRule,
   driverName,
   dueHorizon,
   getDriver,
@@ -472,17 +473,38 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const today = localDayKey(new Date())
       const pending = current.assignments.filter((assignment) => {
         if (assignment.status !== 'active') return false
-        const probe = { ...current, dues: current.dues.filter((due) => due.assignmentId === assignment.id) }
+        const own = current.dues.filter((due) => due.assignmentId === assignment.id)
+        const probe = { ...current, dues: own.map((due) => ({ ...due })) }
+        const rule = applyDriverDayRule(probe, assignment)
+        if (rule.waived || rule.restored) return true
         return appendMissingDues(probe, assignment, dueHorizon(assignment, today)).length > 0
       })
       if (pending.length === 0) return
 
       updateDb((draft) => {
         let added = 0
+        let waived = 0
+        let restored = 0
         for (const { id } of pending) {
           const assignment = draft.assignments.find((item) => item.id === id)
           if (!assignment || assignment.status !== 'active') continue
+          const rule = applyDriverDayRule(draft, assignment)
+          waived += rule.waived
+          restored += rule.restored
           added += appendMissingDues(draft, assignment, dueHorizon(assignment, today)).length
+        }
+        if (waived || restored) {
+          draft.audit.unshift(
+            makeAudit(
+              autoUserId,
+              'Jour chauffeur',
+              'Affectation',
+              '',
+              '',
+              `${waived} échéance(s) annulée(s), ${restored} rétablie(s)`,
+              'Jours réservés au chauffeur : aucune somme due à l’agence',
+            ),
+          )
         }
         if (added === 0) return
         draft.audit.unshift(
