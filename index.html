@@ -22,10 +22,111 @@
         if (theme === 'dark') document.documentElement.classList.add('dark')
       })()
     </script>
+    <style>
+      /* Écran de chargement (partagé avec src/components/ui/SplashScreen.tsx).
+         Défini ici pour s'afficher avant même le chargement du CSS principal. */
+      .splash-root {
+        position: fixed; inset: 0; z-index: 100;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 24px; text-align: center;
+        background-color: #f5f6f8;
+        background-image:
+          radial-gradient(circle at 50% 42%, rgba(74, 108, 247, 0.14), transparent 38%),
+          linear-gradient(to right, rgba(11, 14, 19, 0.035) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(11, 14, 19, 0.035) 1px, transparent 1px);
+        background-size: auto, 40px 40px, 40px 40px;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+        color: #0b0e13;
+      }
+      .dark .splash-root {
+        background-color: #161b24;
+        background-image:
+          radial-gradient(circle at 50% 42%, rgba(74, 108, 247, 0.22), transparent 38%),
+          linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        color: #fff;
+      }
+      .splash-stage { position: relative; width: 120px; height: 120px; display: grid; place-items: center; }
+      .splash-pin {
+        position: relative; z-index: 2; width: 72px; height: 72px;
+        filter: drop-shadow(0 10px 18px rgba(74, 108, 247, 0.45));
+        animation: splash-drop 1.6s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+      }
+      .splash-shadow {
+        position: absolute; z-index: 1; bottom: 14px; left: 50%;
+        width: 34px; height: 8px; margin-left: -17px; border-radius: 50%;
+        background: rgba(74, 108, 247, 0.35); filter: blur(3px);
+        animation: splash-shadow 1.6s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+      }
+      .splash-wave {
+        position: absolute; bottom: 10px; left: 50%;
+        width: 110px; height: 34px; margin-left: -55px; border-radius: 50%;
+        border: 1.5px solid rgba(74, 108, 247, 0.7);
+        opacity: 0; animation: splash-wave 1.6s ease-out infinite;
+      }
+      .splash-wave-late { animation-delay: 0.45s; }
+      .splash-brand {
+        margin: 18px 0 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em;
+      }
+      .splash-brand span { color: #4a6cf7; }
+      .dark .splash-brand span { color: #7c93ff; }
+      .splash-bar {
+        position: relative; overflow: hidden; width: 168px; height: 2px; margin-top: 18px;
+        background: rgba(74, 108, 247, 0.15);
+      }
+      .splash-bar span {
+        position: absolute; inset: 0 auto 0 0; width: 40%;
+        background: #4a6cf7; box-shadow: 0 0 12px rgba(74, 108, 247, 0.9);
+        animation: splash-bar 1.2s ease-in-out infinite;
+      }
+      .splash-title {
+        margin: 16px 0 0; font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+        font-size: 12px; color: #4a6cf7;
+      }
+      .splash-title::before { content: '// '; opacity: 0.6; }
+      .dark .splash-title { color: #7c93ff; }
+      .splash-subtitle { margin: 6px 0 0; font-size: 12px; color: #788293; }
+      .dark .splash-subtitle { color: #a3abbd; }
+      @keyframes splash-drop {
+        0% { transform: translateY(-14px); }
+        35%, 100% { transform: translateY(0); }
+      }
+      @keyframes splash-shadow {
+        0% { transform: scale(0.55); opacity: 0.4; }
+        35%, 100% { transform: scale(1); opacity: 1; }
+      }
+      @keyframes splash-wave {
+        0%, 30% { transform: scale(0.3); opacity: 0; }
+        40% { opacity: 0.9; }
+        100% { transform: scale(1.25); opacity: 0; }
+      }
+      @keyframes splash-bar {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(260%); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .splash-pin, .splash-shadow, .splash-wave, .splash-bar span { animation: none; }
+        .splash-wave { opacity: 0.4; }
+      }
+    </style>
     <title>Root-Taxikz — Gestion de l'agence</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Affiché jusqu'au premier rendu de React, qui remplace ce contenu. -->
+      <div class="splash-root" role="status" aria-live="polite">
+        <div class="splash-stage">
+          <span class="splash-wave"></span>
+          <span class="splash-wave splash-wave-late"></span>
+          <img src="/favicon.svg" alt="" class="splash-pin" width="72" height="72" />
+          <span class="splash-shadow"></span>
+        </div>
+        <p class="splash-brand">Root <span>Taxikz</span></p>
+        <div class="splash-bar"><span></span></div>
+        <p class="splash-title">chargement de l’application…</p>
+        <p class="splash-subtitle">Agence de transport · Kolwezi</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

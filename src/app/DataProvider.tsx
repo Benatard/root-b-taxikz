@@ -7,6 +7,7 @@
   useRef,
   useState,
 } from 'react'
+import SplashScreen from '../components/ui/SplashScreen'
 import type { ReactNode } from 'react'
 import { isForgeConfigured } from '../config/env'
 import { createEmptyDatabase, isDatabase } from '../lib/db'
@@ -1290,21 +1291,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     ],
   )
 
-  if (!isReady) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f6f7fb] px-6 text-center dark:bg-[#161B24]">
-        <div>
-          <span className="mx-auto block h-10 w-10 animate-spin border-2 border-primary border-t-transparent" />
-          <p className="mt-4 text-sm font-semibold text-dark dark:text-white">
-            Connexion à Forge Console...
-          </p>
-          <p className="mt-1 text-xs text-body dark:text-body-dark">
-            Chargement des données de l'agence.
-          </p>
-        </div>
-      </div>
-    )
-  }
+  if (!isReady) return <SplashScreen />
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>
 }
