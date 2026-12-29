@@ -84,6 +84,11 @@ export default function AssignmentFormModal({ open, onClose, assignment }: Assig
         // Montant et fréquence par défaut définis dans Paramètres > Agence.
         expectedAmount: db.company.defaultAmount > 0 ? String(db.company.defaultAmount) : '',
         frequency: db.company.defaultFrequency || 'daily',
+        // Jour chauffeur par défaut défini dans Paramètres > Agence (0 = aucun).
+        driverDayEvery:
+          (db.company.defaultDriverDayEvery ?? DEFAULT_DRIVER_DAY_EVERY) >= 2
+            ? String(db.company.defaultDriverDayEvery ?? DEFAULT_DRIVER_DAY_EVERY)
+            : '',
         startDate: todayISO(),
         endDate: addDaysISO(todayISO(), 30),
         amountFrom: todayISO(),

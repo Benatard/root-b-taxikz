@@ -14,7 +14,7 @@ import { useToast } from '../../../app/ToastProvider'
 import PageHeader from '../../../components/ui/PageHeader'
 import Tabs from '../../../components/ui/Tabs'
 import { formatDateTime, formatNumber, todayISO } from '../../../lib/format'
-import { frequencyLabels } from '../../../lib/domain'
+import { applyDriverDayRule, frequencyLabels } from '../../../lib/domain'
 import type { Database, PaymentFrequency } from '../../../types'
 import AlertSettingsForm from '../components/AlertSettingsForm'
 
@@ -29,6 +29,10 @@ interface CompanyForm {
   receiptPrefix: string
   defaultAmount: string
   defaultFrequency: PaymentFrequency
+  /** Jour chauffeur : 1 jour sur N, vide = aucun. */
+  defaultDriverDayEvery: string
+  /** Appliquer aussi la valeur aux affectations journalières actives. */
+  applyDriverDayToActive: boolean
 }
 
 export default function SettingsPage() {
@@ -46,6 +50,9 @@ export default function SettingsPage() {
     receiptPrefix: db.company.receiptPrefix,
     defaultAmount: String(db.company.defaultAmount),
     defaultFrequency: db.company.defaultFrequency,
+    defaultDriverDayEvery:
+      db.company.defaultDriverDayEvery >= 2 ? String(db.company.defaultDriverDayEvery) : '',
+    applyDriverDayToActive: false,
   }))
 
   const set = <K extends keyof CompanyForm>(key: K, value: CompanyForm[K]) => {
@@ -58,6 +65,15 @@ export default function SettingsPage() {
     event.preventDefault()
     if (!form.name.trim()) return notify('Le nom commercial est obligatoire.', 'error')
     if (!form.currency.trim()) return notify('La devise est obligatoire.', 'error')
+    const rawDriverDay = form.defaultDriverDayEvery.trim()
+    const driverDayEvery = rawDriverDay === '' ? 0 : Math.floor(Number(rawDriverDay))
+    if (rawDriverDay !== '' && !(driverDayEvery >= 2)) {
+      return notify('Jour chauffeur : indiquez un nombre de 2 ou plus (ou laissez vide).', 'error')
+    }
+    const previousDriverDay = db.company.defaultDriverDayEvery
+    let touched = 0
+    let waived = 0
+    let restored = 0
     updateDb((draft) => {
       draft.company = {
         ...draft.company,
@@ -71,8 +87,35 @@ export default function SettingsPage() {
         receiptPrefix: form.receiptPrefix.trim().toUpperCase() || 'REC',
         defaultAmount: Number(form.defaultAmount) || 0,
         defaultFrequency: form.defaultFrequency,
+        defaultDriverDayEvery: driverDayEvery,
+      }
+      if (form.applyDriverDayToActive) {
+        // Même règle pour tous les contrats journaliers en cours ; les échéances
+        // déjà payées ne sont jamais modifiées.
+        for (const assignment of draft.assignments) {
+          if (assignment.status !== 'active' || assignment.frequency !== 'daily') continue
+          if (assignment.driverDayEvery === driverDayEvery) continue
+          assignment.driverDayEvery = driverDayEvery
+          const rule = applyDriverDayRule(draft, assignment)
+          touched += 1
+          waived += rule.waived
+          restored += rule.restored
+        }
       }
     })
+    if (previousDriverDay !== driverDayEvery || touched > 0) {
+      const label = (n: number) => (n >= 2 ? `1 jour sur ${n}` : 'Aucun')
+      recordAudit(
+        'Jour chauffeur',
+        'Agence',
+        db.company.name,
+        label(previousDriverDay),
+        label(driverDayEvery),
+        form.applyDriverDayToActive
+          ? `Appliqué à ${touched} affectation(s) active(s) : ${waived} échéance(s) annulée(s), ${restored} rétablie(s)`
+          : 'Valeur par défaut des nouvelles affectations',
+      )
+    }
     recordAudit(
       'Modification paramètres',
       'Agence',
@@ -81,7 +124,12 @@ export default function SettingsPage() {
       form.currency,
       "Mise à jour de la configuration générale",
     )
-    notify("Les paramètres de l'agence ont été enregistrés.")
+    notify(
+      form.applyDriverDayToActive && touched > 0
+        ? `Paramètres enregistrés. Jour chauffeur appliqué à ${touched} affectation(s) : ${waived} échéance(s) annulée(s), ${restored} rétablie(s).`
+        : "Les paramètres de l'agence ont été enregistrés.",
+    )
+    set('applyDriverDayToActive', false)
   }
 
   const exportBackup = () => {
@@ -239,6 +287,38 @@ export default function SettingsPage() {
                     </option>
                   ))}
                 </select>
+              </div>
+              <div>
+                <label className="label-root">Jour chauffeur (1 jour sur N)</label>
+                <input
+                  type="number"
+                  min={2}
+                  className="input-root"
+                  placeholder="Aucun"
+                  value={form.defaultDriverDayEvery}
+                  onChange={(event) => set('defaultDriverDayEvery', event.target.value)}
+                />
+                <p className="mt-1 text-[11px] text-body dark:text-body-dark">
+                  {Math.floor(Number(form.defaultDriverDayEvery)) >= 2
+                    ? `${Math.floor(Number(form.defaultDriverDayEvery)) - 1} jour(s) pour l’agence, le ${Math.floor(Number(form.defaultDriverDayEvery))}e pour le chauffeur (journalier, compté depuis le début du contrat).`
+                    : 'Vide : pas de jour réservé au chauffeur.'}
+                </p>
+              </div>
+              <div className="flex items-start sm:pt-7">
+                <label className="flex cursor-pointer items-start gap-2.5 text-sm text-black dark:text-white">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 accent-primary"
+                    checked={form.applyDriverDayToActive}
+                    onChange={(event) => set('applyDriverDayToActive', event.target.checked)}
+                  />
+                  <span>
+                    Appliquer aussi aux affectations journalières en cours
+                    <span className="block text-[11px] text-body dark:text-body-dark">
+                      Sinon, seules les nouvelles affectations reçoivent cette valeur. Les échéances déjà payées ne changent pas.
+                    </span>
+                  </span>
+                </label>
               </div>
             </div>
 

@@ -10,6 +10,8 @@ import {
   getVehicle,
   resolveDueStatus,
   vehicleLabel,
+  hasDriverDays,
+  nextDriverDay,
 } from '../../../lib/domain'
 import { formatDate, formatMoney, formatNumber } from '../../../lib/format'
 import type { Assignment } from '../../../types'
@@ -119,6 +121,14 @@ export default function AssignmentDetailModal({
                 ['Période', `${formatDate(assignment.startDate)} → ${formatDate(assignment.endDate)}`],
                 ['Fréquence', frequencyLabels[assignment.frequency]],
                 ['Heure limite', assignment.dueTime],
+                ...(hasDriverDays(assignment)
+                  ? [
+                      ['Jour chauffeur', `1 jour sur ${assignment.driverDayEvery}`],
+                      ...(assignment.status === 'active'
+                        ? [['Prochain jour chauffeur', formatDate(nextDriverDay(assignment)) || '—']]
+                        : []),
+                    ]
+                  : []),
                 ['Jours travaillés', assignment.workingDays || '—'],
                 ['Jours de repos', assignment.restDays || '—'],
                 ['Échéances', formatNumber(dues.length)],

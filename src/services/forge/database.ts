@@ -292,6 +292,10 @@ function fromCompanyRow(row: Row): CompanySettings {
     receiptPrefix: asText(row.receipt_prefix, defaultCompany.receiptPrefix),
     defaultAmount: asNumber(row.default_amount, defaultCompany.defaultAmount),
     defaultFrequency: asFrequency(row.default_frequency),
+    defaultDriverDayEvery:
+      row.default_driver_day_every == null
+        ? defaultCompany.defaultDriverDayEvery
+        : asNumber(row.default_driver_day_every),
     telegramAlertsEnabled: asBoolean(
       row.telegram_alerts_enabled,
       defaultCompany.telegramAlertsEnabled,
@@ -313,6 +317,7 @@ function toCompanyRow(company: CompanySettings): Row {
     receipt_prefix: company.receiptPrefix,
     default_amount: company.defaultAmount,
     default_frequency: company.defaultFrequency,
+    ...(companyHasDriverDay ? { default_driver_day_every: company.defaultDriverDayEvery } : {}),
     telegram_alerts_enabled: company.telegramAlertsEnabled,
     telegram_chat_id: company.telegramChatId,
     whatsapp_recipient: company.whatsappRecipient,
@@ -414,6 +419,8 @@ function toVehicleRow(vehicle: Vehicle): Row {
 // La colonne assignments.driver_day_every vient d'une migration : tant qu'elle
 // n'existe pas dans Forge, on ne l'envoie pas (sinon Forge refuserait l'écriture).
 let assignmentsHaveDriverDay = true
+/** Faux tant que la colonne default_driver_day_every n'existe pas dans company_settings. */
+let companyHasDriverDay = true
 
 function fromAssignmentRow(row: Row): Assignment {
   return {
@@ -946,6 +953,8 @@ export async function loadRemoteDatabase(): Promise<Database> {
 
   clearForgeIds()
   rememberRows('company_settings', companyRows)
+  companyHasDriverDay =
+    companyRows.length === 0 || companyRows.some((row) => 'default_driver_day_every' in row)
   rememberRows('users', userRows)
   rememberRows('drivers', driverRows)
   rememberRows('vehicles', vehicleRows)

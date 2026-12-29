@@ -32,8 +32,11 @@ import {
   resolveDueStatus,
   vehicleLabel,
   getReceiptGroup,
+  hasDriverDays,
+  isDriverDay,
+  nextDriverDay,
 } from '../../../lib/domain'
-import { formatDate, formatMoney, formatNumber } from '../../../lib/format'
+import { formatDate, formatMoney, formatNumber, todayISO } from '../../../lib/format'
 import { can } from '../../../lib/permissions'
 import { openReceipt } from '../../../lib/receipt'
 import DriverGpsShareCard from '../../gps/components/DriverGpsShareCard'
@@ -140,7 +143,12 @@ export default function DriverSpacePage() {
                   ['Montant attendu', formatMoney(assignment.expectedAmount, currency)],
                   ['Fréquence', frequencyLabels[assignment.frequency]],
                   ['Heure limite', assignment.dueTime],
-                  ['Véhicule', vehicle.plate],
+                  hasDriverDays(assignment) && assignment.status === 'active'
+                    ? [
+                        `Jour chauffeur · 1/${assignment.driverDayEvery}`,
+                        isDriverDay(assignment, todayISO()) ? 'Aujourd’hui' : formatDate(nextDriverDay(assignment)),
+                      ]
+                    : ['Véhicule', vehicle.plate],
                 ].map(([label, value]) => (
                   <div key={label} className="border border-stroke/70 p-3 dark:border-[#353E4D]">
                     <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-body dark:text-body-dark">{label}</p>

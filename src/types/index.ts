@@ -61,6 +61,8 @@ export interface CompanySettings {
   receiptPrefix: string
   defaultAmount: number
   defaultFrequency: PaymentFrequency
+  /** Jour chauffeur proposé aux nouvelles affectations journalières : 1 jour sur N (0 = aucun). */
+  defaultDriverDayEvery: number
   telegramAlertsEnabled: boolean
   telegramChatId: string
   whatsappRecipient: string

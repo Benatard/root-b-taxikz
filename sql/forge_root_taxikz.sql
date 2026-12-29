@@ -29,6 +29,8 @@ create table if not exists company_settings (
   default_amount numeric(14, 2) not null default 0,
   default_frequency text not null default 'daily'
     check (default_frequency in ('daily', 'weekly', 'monthly', 'custom')),
+  -- Jour chauffeur propose aux nouvelles affectations journalieres (1 jour sur N, 0 = aucun).
+  default_driver_day_every integer not null default 6,
   telegram_alerts_enabled boolean not null default false,
   telegram_chat_id text not null default '',
   whatsapp_recipient text not null default '',
@@ -43,6 +45,8 @@ alter table company_settings
   add column if not exists telegram_chat_id text not null default '';
 alter table company_settings
   add column if not exists whatsapp_recipient text not null default '';
+alter table company_settings
+  add column if not exists default_driver_day_every integer not null default 6;
 
 -- ----------------------------------------------------------------------------
 -- 2. COMPTES UTILISATEURS
@@ -146,7 +150,7 @@ create table if not exists assignments (
     check (frequency in ('daily', 'weekly', 'monthly', 'custom')),
   custom_period_days integer not null default 0,
   -- Jour chauffeur : 1 jour sur N reserve au chauffeur (journalier ; 0 = aucun).
-  driver_day_every integer not null default 5,
+  driver_day_every integer not null default 6,
   due_time text not null default '',
   working_days text not null default '',
   rest_days text not null default '',
@@ -457,8 +461,8 @@ alter table vehicles alter column photo drop not null;
 alter table vehicles alter column status drop not null;
 alter table vehicles alter column notes drop not null;
 alter table vehicles alter column created_at drop not null;
--- Jour chauffeur (1 jour sur N, journalier). Les affectations existantes passent a 5.
-alter table assignments add column if not exists driver_day_every integer not null default 5;
+-- Jour chauffeur (1 jour sur N, journalier). Les affectations existantes passent a 6 (5 jours agence, le 6e chauffeur).
+alter table assignments add column if not exists driver_day_every integer not null default 6;
 alter table assignments alter column start_date drop not null;
 alter table assignments alter column end_date drop not null;
 alter table assignments alter column expected_amount drop not null;

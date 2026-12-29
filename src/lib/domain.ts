@@ -373,7 +373,7 @@ function daysBetween(from: string, to: string): number {
 export const DRIVER_DAY_NOTE = 'Jour chauffeur'
 
 /** Valeur par défaut de « 1 jour sur N » pour une nouvelle affectation. */
-export const DEFAULT_DRIVER_DAY_EVERY = 5
+export const DEFAULT_DRIVER_DAY_EVERY = 6
 
 /** La règle du jour chauffeur s'applique-t-elle à cette affectation ? */
 export function hasDriverDays(assignment: Assignment): boolean {
@@ -382,7 +382,7 @@ export function hasDriverDays(assignment: Assignment): boolean {
 
 /**
  * Le jour `day` appartient-il au chauffeur ? Cycle compté depuis le début du
- * contrat : avec N = 5, les jours 5, 10, 15… (le début étant le jour 1).
+ * contrat : avec N = 6, les jours 6, 12, 18… (le début étant le jour 1).
  */
 export function isDriverDay(assignment: Assignment, day: string): boolean {
   if (!hasDriverDays(assignment)) return false

@@ -731,9 +731,10 @@ Génération automatique :
   "Génération automatique échéances".
 
 Jour chauffeur (affectations journalières) :
-- champ "Jour chauffeur (1 jour sur N)", 5 par défaut ; vide = aucun jour réservé ;
-- le cycle est compté depuis le début du contrat : avec 5, les jours 1 à 4 sont
-  pour l'agence, le 5e appartient au chauffeur (jours 5, 10, 15...) ;
+- champ "Jour chauffeur (1 jour sur N)", repris des Paramètres (6 par défaut) ;
+  modifiable pour chaque affectation ; vide = aucun jour réservé ;
+- le cycle est compté depuis le début du contrat : avec 6, les jours 1 à 5 sont
+  pour l'agence, le 6e appartient au chauffeur (jours 6, 12, 18...) ;
 - ce jour-là le chauffeur travaille et garde la recette : aucune échéance n'est
   créée, donc aucune dette ;
 - la feuille "Versements du jour" affiche le chauffeur avec la mention
@@ -1766,9 +1767,16 @@ Champs :
 - Fuseau horaire ;
 - Préfixe des reçus ;
 - Montant de versement par défaut ;
-- Fréquence par défaut.
-Ces deux valeurs préremplissent chaque nouvelle affectation. Les modifier ne
-change pas les affectations existantes : pour un chauffeur déjà affecté, changer
+- Fréquence par défaut ;
+- Jour chauffeur (1 jour sur N), 6 par défaut ; vide = aucun. Proposé aux
+  nouvelles affectations journalières. Case "Appliquer aussi aux affectations
+  journalières en cours" : la valeur est reportée sur tous les contrats
+  journaliers actifs, leurs échéances impayées sont recalculées (annulées les
+  jours chauffeur, rétablies sinon) ; les échéances payées ne changent pas.
+  Tracé dans l'audit "Jour chauffeur".
+Ces valeurs préremplissent chaque nouvelle affectation. Les modifier ne
+change pas les affectations existantes (sauf la case Jour chauffeur ci-dessus) :
+pour un chauffeur déjà affecté, changer
 le montant dans sa fiche d'affectation.
 
 Le préfixe des reçus est mis en majuscules.

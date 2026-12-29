@@ -11,6 +11,7 @@ export const defaultCompany: CompanySettings = {
   receiptPrefix: 'REC',
   defaultAmount: 20000,
   defaultFrequency: 'daily',
+  defaultDriverDayEvery: 6,
   telegramAlertsEnabled: false,
   telegramChatId: '',
   whatsappRecipient: '',
